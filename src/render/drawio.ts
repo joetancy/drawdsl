@@ -1,3 +1,4 @@
+import { edgeMetrics } from "./edge-metrics.js";
 import { CONNECTIONS_LAYER_ID, isRenderable, type AstLayer, type FlatLayoutNode, type NodeSide, type Point, type RoutedEdge } from "../model.js";
 
 function xmlEscape(value: string): string {
@@ -52,7 +53,7 @@ function edgeStyle(edge: RoutedEdge, nodes: Map<string, FlatLayoutNode>): string
     const directed = operator === "-->" || operator === "-.->" || operator === "<-->" || operator === "<-.->";
     const bidirectional = operator === "<-->" || operator === "<-.->";
     const dashed = operator === "-.->" || operator === "-.-" || operator === "<-.->";
-    return styleString(["edgeStyle=orthogonalEdgeStyle", "rounded=0", "orthogonalLoop=1", "jettySize=auto", "html=1", `strokeWidth=${edge.width ?? 1}`, ...(edge.color ? [`strokeColor=${edge.color}`] : []), `endArrow=${directed ? "block" : "none"}`, `endFill=${directed ? "1" : "0"}`, `startArrow=${bidirectional ? "block" : "none"}`, `startFill=${bidirectional ? "1" : "0"}`, `dashed=${dashed ? "1" : "0"}`, ...attachment("exit", edge.sourcePoint, nodes.get(edge.source), edge.sourceSide), ...attachment("entry", edge.targetPoint, nodes.get(edge.target), edge.targetSide)]);
+    return styleString(["edgeStyle=orthogonalEdgeStyle", "rounded=0", "orthogonalLoop=1", "jettySize=auto", "html=1", `strokeWidth=${edgeMetrics(edge).width}`, ...(edge.color ? [`strokeColor=${edge.color}`] : []), `endArrow=${directed ? "block" : "none"}`, `endFill=${directed ? "1" : "0"}`, `startArrow=${bidirectional ? "block" : "none"}`, `startFill=${bidirectional ? "1" : "0"}`, `dashed=${dashed ? "1" : "0"}`, ...attachment("exit", edge.sourcePoint, nodes.get(edge.source), edge.sourceSide), ...attachment("entry", edge.targetPoint, nodes.get(edge.target), edge.targetSide)]);
 }
 
 export function renderMxGraphModel(nodes: FlatLayoutNode[], edges: RoutedEdge[], layers: readonly AstLayer[] = [], source?: string): string {

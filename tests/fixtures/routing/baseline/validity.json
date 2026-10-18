@@ -1,0 +1,793 @@
+{
+  "contract": "M1 candidate policy; default edge-spacing 10; geometry only, excludes planner preference",
+  "results": [
+    {
+      "fixture": "container-endpoint",
+      "mode": "fast",
+      "stage": "raw",
+      "edges": 2,
+      "validSet": false,
+      "categories": {
+        "capacity": 1,
+        "pitch": 1,
+        "self-intersection": 1,
+        "touch": 1
+      }
+    },
+    {
+      "fixture": "container-endpoint",
+      "mode": "fast",
+      "stage": "cleaned",
+      "edges": 2,
+      "validSet": false,
+      "categories": {
+        "capacity": 1,
+        "pitch": 1,
+        "self-intersection": 1,
+        "touch": 1
+      }
+    },
+    {
+      "fixture": "container-endpoint",
+      "mode": "beautiful",
+      "stage": "raw",
+      "edges": 2,
+      "validSet": false,
+      "categories": {
+        "capacity": 2
+      }
+    },
+    {
+      "fixture": "container-endpoint",
+      "mode": "beautiful",
+      "stage": "cleaned",
+      "edges": 2,
+      "validSet": false,
+      "categories": {
+        "capacity": 2
+      }
+    },
+    {
+      "fixture": "explicit-sides",
+      "mode": "fast",
+      "stage": "raw",
+      "edges": 2,
+      "validSet": true,
+      "categories": {}
+    },
+    {
+      "fixture": "explicit-sides",
+      "mode": "fast",
+      "stage": "cleaned",
+      "edges": 2,
+      "validSet": true,
+      "categories": {}
+    },
+    {
+      "fixture": "explicit-sides",
+      "mode": "beautiful",
+      "stage": "raw",
+      "edges": 2,
+      "validSet": true,
+      "categories": {}
+    },
+    {
+      "fixture": "explicit-sides",
+      "mode": "beautiful",
+      "stage": "cleaned",
+      "edges": 2,
+      "validSet": true,
+      "categories": {}
+    },
+    {
+      "fixture": "facing",
+      "mode": "fast",
+      "stage": "raw",
+      "edges": 1,
+      "validSet": true,
+      "categories": {}
+    },
+    {
+      "fixture": "facing",
+      "mode": "fast",
+      "stage": "cleaned",
+      "edges": 1,
+      "validSet": true,
+      "categories": {}
+    },
+    {
+      "fixture": "facing",
+      "mode": "beautiful",
+      "stage": "raw",
+      "edges": 1,
+      "validSet": true,
+      "categories": {}
+    },
+    {
+      "fixture": "facing",
+      "mode": "beautiful",
+      "stage": "cleaned",
+      "edges": 1,
+      "validSet": true,
+      "categories": {}
+    },
+    {
+      "fixture": "greedy-trap",
+      "mode": "fast",
+      "stage": "raw",
+      "edges": 2,
+      "validSet": false,
+      "categories": {
+        "diagonal": 2
+      }
+    },
+    {
+      "fixture": "greedy-trap",
+      "mode": "fast",
+      "stage": "cleaned",
+      "edges": 2,
+      "validSet": false,
+      "categories": {
+        "diagonal": 2
+      }
+    },
+    {
+      "fixture": "greedy-trap",
+      "mode": "beautiful",
+      "stage": "raw",
+      "edges": 2,
+      "validSet": false,
+      "categories": {
+        "diagonal": 2
+      }
+    },
+    {
+      "fixture": "greedy-trap",
+      "mode": "beautiful",
+      "stage": "cleaned",
+      "edges": 2,
+      "validSet": false,
+      "categories": {
+        "diagonal": 2
+      }
+    },
+    {
+      "fixture": "hidden-flow",
+      "mode": "fast",
+      "stage": "raw",
+      "edges": 2,
+      "validSet": false,
+      "categories": {
+        "capacity": 2,
+        "shared-span": 1
+      }
+    },
+    {
+      "fixture": "hidden-flow",
+      "mode": "fast",
+      "stage": "cleaned",
+      "edges": 2,
+      "validSet": false,
+      "categories": {
+        "capacity": 2,
+        "shared-span": 1
+      }
+    },
+    {
+      "fixture": "hidden-flow",
+      "mode": "beautiful",
+      "stage": "raw",
+      "edges": 2,
+      "validSet": true,
+      "categories": {}
+    },
+    {
+      "fixture": "hidden-flow",
+      "mode": "beautiful",
+      "stage": "cleaned",
+      "edges": 2,
+      "validSet": true,
+      "categories": {}
+    },
+    {
+      "fixture": "horizontal-choice-trap",
+      "mode": "fast",
+      "stage": "raw",
+      "edges": 2,
+      "validSet": true,
+      "categories": {}
+    },
+    {
+      "fixture": "horizontal-choice-trap",
+      "mode": "fast",
+      "stage": "cleaned",
+      "edges": 2,
+      "validSet": true,
+      "categories": {}
+    },
+    {
+      "fixture": "horizontal-choice-trap",
+      "mode": "beautiful",
+      "stage": "raw",
+      "edges": 2,
+      "validSet": true,
+      "categories": {}
+    },
+    {
+      "fixture": "horizontal-choice-trap",
+      "mode": "beautiful",
+      "stage": "cleaned",
+      "edges": 2,
+      "validSet": true,
+      "categories": {}
+    },
+    {
+      "fixture": "impossible-demand",
+      "mode": "fast",
+      "stage": "raw",
+      "edges": 8,
+      "validSet": false,
+      "categories": {
+        "capacity": 56,
+        "shared-span": 28
+      }
+    },
+    {
+      "fixture": "impossible-demand",
+      "mode": "fast",
+      "stage": "cleaned",
+      "edges": 8,
+      "validSet": false,
+      "categories": {
+        "capacity": 56,
+        "shared-span": 28
+      }
+    },
+    {
+      "fixture": "impossible-demand",
+      "mode": "beautiful",
+      "stage": "raw",
+      "edges": 8,
+      "validSet": false,
+      "categories": {
+        "capacity": 34,
+        "pitch": 13
+      }
+    },
+    {
+      "fixture": "impossible-demand",
+      "mode": "beautiful",
+      "stage": "cleaned",
+      "edges": 8,
+      "validSet": false,
+      "categories": {
+        "capacity": 34,
+        "pitch": 13
+      }
+    },
+    {
+      "fixture": "marked-capacity",
+      "mode": "fast",
+      "stage": "raw",
+      "edges": 3,
+      "validSet": false,
+      "categories": {
+        "capacity": 6,
+        "marker": 6,
+        "shared-span": 3
+      }
+    },
+    {
+      "fixture": "marked-capacity",
+      "mode": "fast",
+      "stage": "cleaned",
+      "edges": 3,
+      "validSet": false,
+      "categories": {
+        "capacity": 6,
+        "marker": 6,
+        "shared-span": 3
+      }
+    },
+    {
+      "fixture": "marked-capacity",
+      "mode": "beautiful",
+      "stage": "raw",
+      "edges": 3,
+      "validSet": false,
+      "categories": {
+        "capacity": 2
+      }
+    },
+    {
+      "fixture": "marked-capacity",
+      "mode": "beautiful",
+      "stage": "cleaned",
+      "edges": 3,
+      "validSet": false,
+      "categories": {
+        "capacity": 2
+      }
+    },
+    {
+      "fixture": "mixed-fan",
+      "mode": "fast",
+      "stage": "raw",
+      "edges": 4,
+      "validSet": false,
+      "categories": {
+        "capacity": 3,
+        "shared-span": 3,
+        "touch": 3
+      }
+    },
+    {
+      "fixture": "mixed-fan",
+      "mode": "fast",
+      "stage": "cleaned",
+      "edges": 4,
+      "validSet": false,
+      "categories": {
+        "capacity": 3,
+        "shared-span": 3,
+        "touch": 3
+      }
+    },
+    {
+      "fixture": "mixed-fan",
+      "mode": "beautiful",
+      "stage": "raw",
+      "edges": 4,
+      "validSet": false,
+      "categories": {
+        "capacity": 1
+      }
+    },
+    {
+      "fixture": "mixed-fan",
+      "mode": "beautiful",
+      "stage": "cleaned",
+      "edges": 4,
+      "validSet": false,
+      "categories": {
+        "capacity": 1
+      }
+    },
+    {
+      "fixture": "narrow-passage",
+      "mode": "fast",
+      "stage": "raw",
+      "edges": 3,
+      "validSet": false,
+      "categories": {
+        "capacity": 6,
+        "obstacle": 3,
+        "shared-span": 3
+      }
+    },
+    {
+      "fixture": "narrow-passage",
+      "mode": "fast",
+      "stage": "cleaned",
+      "edges": 3,
+      "validSet": false,
+      "categories": {
+        "capacity": 6,
+        "obstacle": 3,
+        "shared-span": 3
+      }
+    },
+    {
+      "fixture": "narrow-passage",
+      "mode": "beautiful",
+      "stage": "raw",
+      "edges": 3,
+      "validSet": false,
+      "categories": {
+        "obstacle": 3
+      }
+    },
+    {
+      "fixture": "narrow-passage",
+      "mode": "beautiful",
+      "stage": "cleaned",
+      "edges": 3,
+      "validSet": false,
+      "categories": {
+        "obstacle": 3
+      }
+    },
+    {
+      "fixture": "necessary-crossing",
+      "mode": "fast",
+      "stage": "raw",
+      "edges": 2,
+      "validSet": false,
+      "categories": {
+        "diagonal": 2
+      }
+    },
+    {
+      "fixture": "necessary-crossing",
+      "mode": "fast",
+      "stage": "cleaned",
+      "edges": 2,
+      "validSet": false,
+      "categories": {
+        "diagonal": 2
+      }
+    },
+    {
+      "fixture": "necessary-crossing",
+      "mode": "beautiful",
+      "stage": "raw",
+      "edges": 2,
+      "validSet": false,
+      "categories": {
+        "diagonal": 2
+      }
+    },
+    {
+      "fixture": "necessary-crossing",
+      "mode": "beautiful",
+      "stage": "cleaned",
+      "edges": 2,
+      "validSet": false,
+      "categories": {
+        "diagonal": 2
+      }
+    },
+    {
+      "fixture": "nested",
+      "mode": "fast",
+      "stage": "raw",
+      "edges": 1,
+      "validSet": true,
+      "categories": {}
+    },
+    {
+      "fixture": "nested",
+      "mode": "fast",
+      "stage": "cleaned",
+      "edges": 1,
+      "validSet": true,
+      "categories": {}
+    },
+    {
+      "fixture": "nested",
+      "mode": "beautiful",
+      "stage": "raw",
+      "edges": 1,
+      "validSet": true,
+      "categories": {}
+    },
+    {
+      "fixture": "nested",
+      "mode": "beautiful",
+      "stage": "cleaned",
+      "edges": 1,
+      "validSet": true,
+      "categories": {}
+    },
+    {
+      "fixture": "repeated",
+      "mode": "fast",
+      "stage": "raw",
+      "edges": 3,
+      "validSet": false,
+      "categories": {
+        "capacity": 6,
+        "shared-span": 3
+      }
+    },
+    {
+      "fixture": "repeated",
+      "mode": "fast",
+      "stage": "cleaned",
+      "edges": 3,
+      "validSet": false,
+      "categories": {
+        "capacity": 6,
+        "shared-span": 3
+      }
+    },
+    {
+      "fixture": "repeated",
+      "mode": "beautiful",
+      "stage": "raw",
+      "edges": 3,
+      "validSet": true,
+      "categories": {}
+    },
+    {
+      "fixture": "repeated",
+      "mode": "beautiful",
+      "stage": "cleaned",
+      "edges": 3,
+      "validSet": true,
+      "categories": {}
+    },
+    {
+      "fixture": "self-loops",
+      "mode": "fast",
+      "stage": "raw",
+      "edges": 2,
+      "validSet": false,
+      "categories": {
+        "missing": 2
+      }
+    },
+    {
+      "fixture": "self-loops",
+      "mode": "fast",
+      "stage": "cleaned",
+      "edges": 2,
+      "validSet": false,
+      "categories": {
+        "missing": 2
+      }
+    },
+    {
+      "fixture": "self-loops",
+      "mode": "beautiful",
+      "stage": "raw",
+      "edges": 2,
+      "validSet": false,
+      "categories": {
+        "missing": 2
+      }
+    },
+    {
+      "fixture": "self-loops",
+      "mode": "beautiful",
+      "stage": "cleaned",
+      "edges": 2,
+      "validSet": false,
+      "categories": {
+        "missing": 2
+      }
+    },
+    {
+      "fixture": "shared-bend",
+      "mode": "fast",
+      "stage": "raw",
+      "edges": 2,
+      "validSet": false,
+      "categories": {
+        "capacity": 2,
+        "shared-span": 4,
+        "touch": 6
+      }
+    },
+    {
+      "fixture": "shared-bend",
+      "mode": "fast",
+      "stage": "cleaned",
+      "edges": 2,
+      "validSet": false,
+      "categories": {
+        "capacity": 2,
+        "shared-span": 4,
+        "touch": 6
+      }
+    },
+    {
+      "fixture": "shared-bend",
+      "mode": "beautiful",
+      "stage": "raw",
+      "edges": 2,
+      "validSet": false,
+      "categories": {
+        "capacity": 1
+      }
+    },
+    {
+      "fixture": "shared-bend",
+      "mode": "beautiful",
+      "stage": "cleaned",
+      "edges": 2,
+      "validSet": false,
+      "categories": {
+        "capacity": 1
+      }
+    },
+    {
+      "fixture": "shared-gap",
+      "mode": "fast",
+      "stage": "raw",
+      "edges": 2,
+      "validSet": false,
+      "categories": {
+        "capacity": 2,
+        "shared-span": 3,
+        "touch": 4
+      }
+    },
+    {
+      "fixture": "shared-gap",
+      "mode": "fast",
+      "stage": "cleaned",
+      "edges": 2,
+      "validSet": false,
+      "categories": {
+        "capacity": 2,
+        "shared-span": 3,
+        "touch": 4
+      }
+    },
+    {
+      "fixture": "shared-gap",
+      "mode": "beautiful",
+      "stage": "raw",
+      "edges": 2,
+      "validSet": false,
+      "categories": {
+        "capacity": 1
+      }
+    },
+    {
+      "fixture": "shared-gap",
+      "mode": "beautiful",
+      "stage": "cleaned",
+      "edges": 2,
+      "validSet": false,
+      "categories": {
+        "capacity": 1
+      }
+    },
+    {
+      "fixture": "stacked",
+      "mode": "fast",
+      "stage": "raw",
+      "edges": 1,
+      "validSet": true,
+      "categories": {}
+    },
+    {
+      "fixture": "stacked",
+      "mode": "fast",
+      "stage": "cleaned",
+      "edges": 1,
+      "validSet": true,
+      "categories": {}
+    },
+    {
+      "fixture": "stacked",
+      "mode": "beautiful",
+      "stage": "raw",
+      "edges": 1,
+      "validSet": true,
+      "categories": {}
+    },
+    {
+      "fixture": "stacked",
+      "mode": "beautiful",
+      "stage": "cleaned",
+      "edges": 1,
+      "validSet": true,
+      "categories": {}
+    },
+    {
+      "fixture": "wide-strokes",
+      "mode": "fast",
+      "stage": "raw",
+      "edges": 2,
+      "validSet": false,
+      "categories": {
+        "capacity": 2,
+        "shared-span": 1
+      }
+    },
+    {
+      "fixture": "wide-strokes",
+      "mode": "fast",
+      "stage": "cleaned",
+      "edges": 2,
+      "validSet": false,
+      "categories": {
+        "capacity": 2,
+        "shared-span": 1
+      }
+    },
+    {
+      "fixture": "wide-strokes",
+      "mode": "beautiful",
+      "stage": "raw",
+      "edges": 2,
+      "validSet": true,
+      "categories": {}
+    },
+    {
+      "fixture": "wide-strokes",
+      "mode": "beautiful",
+      "stage": "cleaned",
+      "edges": 2,
+      "validSet": true,
+      "categories": {}
+    },
+    {
+      "fixture": "width-2-capacity",
+      "mode": "fast",
+      "stage": "raw",
+      "edges": 7,
+      "validSet": false,
+      "categories": {
+        "capacity": 42,
+        "shared-span": 21
+      }
+    },
+    {
+      "fixture": "width-2-capacity",
+      "mode": "fast",
+      "stage": "cleaned",
+      "edges": 7,
+      "validSet": false,
+      "categories": {
+        "capacity": 42,
+        "shared-span": 21
+      }
+    },
+    {
+      "fixture": "width-2-capacity",
+      "mode": "beautiful",
+      "stage": "raw",
+      "edges": 7,
+      "validSet": false,
+      "categories": {
+        "capacity": 4
+      }
+    },
+    {
+      "fixture": "width-2-capacity",
+      "mode": "beautiful",
+      "stage": "cleaned",
+      "edges": 7,
+      "validSet": false,
+      "categories": {
+        "capacity": 4
+      }
+    },
+    {
+      "fixture": "width-4-capacity",
+      "mode": "fast",
+      "stage": "raw",
+      "edges": 6,
+      "validSet": false,
+      "categories": {
+        "capacity": 30,
+        "shared-span": 15
+      }
+    },
+    {
+      "fixture": "width-4-capacity",
+      "mode": "fast",
+      "stage": "cleaned",
+      "edges": 6,
+      "validSet": false,
+      "categories": {
+        "capacity": 30,
+        "shared-span": 15
+      }
+    },
+    {
+      "fixture": "width-4-capacity",
+      "mode": "beautiful",
+      "stage": "raw",
+      "edges": 6,
+      "validSet": false,
+      "categories": {
+        "capacity": 4
+      }
+    },
+    {
+      "fixture": "width-4-capacity",
+      "mode": "beautiful",
+      "stage": "cleaned",
+      "edges": 6,
+      "validSet": false,
+      "categories": {
+        "capacity": 4
+      }
+    }
+  ]
+}
