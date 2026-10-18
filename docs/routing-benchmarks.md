@@ -107,3 +107,36 @@ The first M6 implementation commit adds local access preparation, joint short-ga
 `node --import tsx scripts/bench-routing-candidate.ts` measures the integrated candidate boundary, including final serialized-geometry validation. It records first routing separately, two warmups, thirty measured runs by default, stage timing, individual statistics, outcomes, and observed heap/RSS. Set ROUTING_BENCH_OUTPUT to save JSON. Smaller ROUTING_BENCH_RUNS values are diagnostics and cannot establish p95 acceptance. Retained fixture generation is shared in scripts/bench-fixtures.ts and remains seed 42. Legacy comparison data is retained in baseline/benchmarks.json.
 
 At this checkpoint the full suite passed 192 tests and four additional marked-loop regressions passed. The 80-unit passage again carries six lines, with excess demand using an outside passage. The candidate also checks different source/target marker pitches and effective container stroke width. Timing acceptance remains pending thirty-sample runs; production remains legacy.
+
+## M6 acceptance results
+
+Tested implementation: `662359cd8dc6e4fd2f584674bd805ac06dfa502a` (clean checkout at measurement). Same reference host and Node v24.22.0 as M0. Thirty measured runs after two warmups; routing includes scene construction, planned-set validation, and effective serialized-geometry validation. No competing benchmark or test jobs ran during measurement. Raw samples, first calls, memory observations and work counters are in [candidate-benchmarks.json](../tests/fixtures/routing/candidate-benchmarks.json).
+
+| Fixture | Nodes | Edges | Max degree | Views | Median ms | p95 ms | Valid sets |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| retained-25 | 28 | 30 | 4 | 30 | 23.87 | 33.11 | 30/30 |
+| retained-100 | 110 | 124 | 4 | 123 | 113.24 | 133.73 | 30/30 |
+| retained-300 | 330 | 374 | 5 | 373 | 817.28 | 863.85 | 30/30 |
+| example | 23 | 12 | 4 | 12 | 15.62 | 18.37 | 30/30 |
+| flows | 8 | 7 | 4 | 7 | 14.70 | 17.30 | 30/30 |
+| mixed-fan | 3 | 4 | 4 | 2 | 5.13 | 5.86 | 30/30 |
+| width-2-capacity | 2 | 7 | 7 | 1 | 0.99 | 1.15 | 30/30 |
+| width-4-capacity | 2 | 6 | 6 | 1 | 0.91 | 1.03 | 30/30 |
+| repeated | 2 | 3 | 3 | 1 | 0.52 | 0.59 | 30/30 |
+| narrow-passage | 4 | 3 | 3 | 1 | 12.80 | 13.60 | 30/30 |
+| nested | 7 | 1 | 1 | 1 | 1.15 | 1.60 | 30/30 |
+| impossible-demand | 2 | 8 | 8 | 1 | — | — | 0/30 (expected capacity failure) |
+
+All three release targets pass with complete raw and serialized geometry validation. Eleven successful fixtures produced 330/330 valid sets; the explicit impossible-demand fixture produced 30/30 capacity failures with edge/source context and no partial result. Historical legacy modes remain comparison observations, not equivalent valid solutions. The candidate is slower than legacy fast mode and the small beautiful cases; its 300-resource result is faster than legacy beautiful mode.
+
+| Retained size | Search expansions | Potential graph vertices | Considered arcs | Counted work | Planned-set validation median ms |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 25 | 1468 | 14525 | 4992 | 2690 | 0.65 |
+| 100 | 5206 | 37288 | 19618 | 17425 | 4.15 |
+| 300 | 13164 | 121670 | 67049 | 121068 | 28.37 |
+
+validationMs measures independent planned-set validation; effective-serialization validation is additionally included in routing stage time. Peak memory fields are observed process heap/RSS samples, not an isolated allocator high-water mark. First calls and parsing/placement/rendering stages are retained separately in JSON. All retained runs ended optional refinement at its 512-work budget while preserving a complete valid solution. Work counters are deterministic at the recorded policy.
+
+Limits: 5,000 expansions per search; 2,000,000 total work; eight local terminal-repair passes; four global rounds with twelve alternatives each; local rip-up of up to three blockers; at most 128 outside track levels; two refinement passes with 512 extra work. Dense fixed-side demand fails by demonstrated capacity rather than weakened spacing. Separate tests cover forced total-budget failure, stopped refinement preserving success, and active cancellation of an actual large calculation. No worker was added; scheduled-task yields preserve cooperative cancellation. The bounded planner can still report search exhaustion for feasible unsearched arrangements and does not promise optimal length or crossings.
+
+M6 completion: type checking and lint passed; full suite passed 192 tests before four added marked-loop cases (all four passed); three actual-viewer tests passed, including fourteen routing scenes. Updated representative renders are tracked alongside M5 comparisons. No node geometry changed. Next: M7 makes this pipeline production, removes the legacy dependency/modes/assets and temporary comparison adapters, then runs every repository gate.
