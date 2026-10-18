@@ -187,3 +187,7 @@ layer events "Event flow" [color=eventColor, width=2, visible=false] {
     queue --> data [color=#0F766E, width=3] : Persist
 }
 ```
+
+### Routing capacity
+
+CLI and browser share one deterministic TypeScript orthogonal router. `edge-spacing` is an enforced minimum centreline pitch, default 10 diagram units; wide strokes and markers can require more space. Automatic endpoints prefer left/right, including U paths for stacked icons. Explicit T/R/B/L selects a side, with distinct slots for all incident connections. Hidden layers reserve the same slots and lanes. Self-loops have explicit paths. Routing preserves placement and container dimensions and fails with edge/source context if no complete validated result is found within deterministic work limits. Increase explicit side capacity or change the diagram when a capacity error is reported; do not expect overlapping or implicit viewer routes. See docs/routing-contract.md.

@@ -95,7 +95,7 @@ Explicit preview choices survive successful source edits and theme changes while
 
 ## Stable layout
 
-DrawDSL positions the full architecture and routes all edges together, including initially hidden edges. A visibility switch does not call the compiler, placement engine, or libavoid.
+DrawDSL positions the full architecture and routes all edges together, including initially hidden edges. A visibility switch does not call the compiler, placement engine, or router.
 
 The current diagrams.net viewer changes native layer visibility in place. Nodes, edge waypoints, labels, zoom, and pan remain stable during switches. An older viewer without the graph callback can redraw the cached XML without another layout pass.
 

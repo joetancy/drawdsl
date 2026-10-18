@@ -5,6 +5,7 @@ import { SpatialIndex } from "./geometry.js";
 import { ROUTING_POLICY, type Policy, type Scene } from "./types.js";
 
 export function createScene(inputNodes: readonly FlatLayoutNode[], inputEdges: readonly AstEdge[], config: LayoutConfig, policy: Readonly<Policy> = ROUTING_POLICY): Scene {
+    policy = Object.freeze({ ...policy, terminalRun: config.edgeEndpointClearance });
     const nodes = [...inputNodes].sort((a, b) => a.declarationOrder - b.declarationOrder || a.id.localeCompare(b.id)).map((node) => Object.freeze({ ...node }));
     const byId = new Map(nodes.map((node) => [node.id, node]));
     const edges = [...inputEdges].sort((a, b) => a.declarationOrder - b.declarationOrder || a.id.localeCompare(b.id)).map((edge) => Object.freeze({ ...edge }));

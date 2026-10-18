@@ -1,6 +1,6 @@
 # Routing benchmarks
 
-Baseline source: `ce2ece060109c03d30ed59d567ddcc7a6d355f53`. Production remains the baseline router pending all cutover gates.
+Baseline source: `ce2ece060109c03d30ed59d567ddcc7a6d355f53`. The captured legacy baseline is retained for comparison; production now uses the TypeScript router after M6 acceptance.
 
 ## Reference machine
 
@@ -104,9 +104,9 @@ Captured candidate JSON includes actual paths, stored geometry before/after laye
 
 The first M6 implementation commit adds local access preparation, joint short-gap attachment alignment, reversible blocker rip-up, outside-passage candidates, cached obstacle/segment lookup, coarse-to-expanded local support tracks, and incremental validation of changed routes. Full-set validation and effective-serialization validation remain mandatory. Profiling identified repeated spatial-index rebuilding, repeated style resolution, and unnecessary complete-set restarts as bottlenecks. No spacing default or hard rule was weakened.
 
-`node --import tsx scripts/bench-routing-candidate.ts` measures the integrated candidate boundary, including final serialized-geometry validation. It records first routing separately, two warmups, thirty measured runs by default, stage timing, individual statistics, outcomes, and observed heap/RSS. Set ROUTING_BENCH_OUTPUT to save JSON. Smaller ROUTING_BENCH_RUNS values are diagnostics and cannot establish p95 acceptance. Retained fixture generation is shared in scripts/bench-fixtures.ts and remains seed 42. Legacy comparison data is retained in baseline/benchmarks.json.
+`npm run bench` measures the integrated candidate boundary, including final serialized-geometry validation. It records first routing separately, two warmups, thirty measured runs by default, stage timing, individual statistics, outcomes, and observed heap/RSS. Set ROUTING_BENCH_OUTPUT to save JSON. Smaller ROUTING_BENCH_RUNS values are diagnostics and cannot establish p95 acceptance. Retained fixture generation is shared in scripts/bench-fixtures.ts and remains seed 42. Legacy comparison data is retained in baseline/benchmarks.json.
 
-At this checkpoint the full suite passed 192 tests and four additional marked-loop regressions passed. The 80-unit passage again carries six lines, with excess demand using an outside passage. The candidate also checks different source/target marker pitches and effective container stroke width. Timing acceptance remains pending thirty-sample runs; production remains legacy.
+At the pre-cutover checkpoint the full suite passed 192 tests and four additional marked-loop regressions passed. The 80-unit passage again carries six lines, with excess demand using an outside passage. The candidate also checks different source/target marker pitches and effective container stroke width. Timing acceptance remains pending thirty-sample runs; production remains legacy.
 
 ## M6 acceptance results
 
@@ -140,3 +140,15 @@ validationMs measures independent planned-set validation; effective-serializatio
 Limits: 5,000 expansions per search; 2,000,000 total work; eight local terminal-repair passes; four global rounds with twelve alternatives each; local rip-up of up to three blockers; at most 128 outside track levels; two refinement passes with 512 extra work. Dense fixed-side demand fails by demonstrated capacity rather than weakened spacing. Separate tests cover forced total-budget failure, stopped refinement preserving success, and active cancellation of an actual large calculation. No worker was added; scheduled-task yields preserve cooperative cancellation. The bounded planner can still report search exhaustion for feasible unsearched arrangements and does not promise optimal length or crossings.
 
 M6 completion: type checking and lint passed; full suite passed 192 tests before four added marked-loop cases (all four passed); three actual-viewer tests passed, including fourteen routing scenes. Updated representative renders are tracked alongside M5 comparisons. No node geometry changed. Next: M7 makes this pipeline production, removes the legacy dependency/modes/assets and temporary comparison adapters, then runs every repository gate.
+
+## M7 cutover implementation
+
+The production boundary, compiler, layout and renderer now use the accepted router with options objects. The default pitch is 10 and explicit pitch remains enforced. Removed the routing WASM adapter/declarations/dependency, quality branches/UI/initialization and temporary runtime comparison adapters. Historical raw data remains. The benchmark now runs the sole production boundary. Runtime and built assets are checked for legacy names and WASM; the dependency tree is checked separately.
+
+Sixteen actual-viewer scenes now include the bundled architecture and flows examples. Their tests reproduced stencil-bound attachment projection and native waypoint rounding; centre-relative offsets and explicit native polylines fix both without relaxing validation. See the contract for exact observations. The tracked example was regenerated and its complete actual-viewer render reviewed. Caption placement remains unchanged and caption collisions are outside this migration.
+
+Representative final renders: [example PNG](../tests/fixtures/routing/candidate-render/example.png), [example SVG](../tests/fixtures/routing/candidate-render/example.svg), [flows PNG](../tests/fixtures/routing/candidate-render/flows.png), [loops PNG](../tests/fixtures/routing/candidate-render/self-loops.png). Stored viewer paths, effective node geometry and layer-toggle invariance are retained as JSON. Final repository gates and a repeat production benchmark are recorded below when complete.
+
+M7 repository validation before the final measurement: `npm ci`, `npm run check`, `npm run lint:ts`, `npm test` (186 passed), and `npm run web:build` passed. Production browser acceptance passed 32 tests with six conditional/pre-existing skips; the instrumented browser run passed all four routing revision/export cases. Actual live viewer validation passed all three tests, including sixteen full routing scenes. The final production build was restored after the instrumented build. The system dependency installer required sudo on this host; the same downloaded Chromium and locally extracted libnspr4/libnss3 used for M0–M6 ran all browser gates successfully. CI installs those dependencies normally with the requested Playwright command.
+
+The dependency tree contains no legacy router package. Case-insensitive inspection of runtime source, package files and production assets found no legacy router, quality type/control, initialization promise, or routing WASM. Production browser requests are checked for WASM; test instrumentation is stripped from production output. All input edges on successful compilations receive explicit attachments and paths; missing endpoint input and insufficient side capacity produce source-aware DslError failures.

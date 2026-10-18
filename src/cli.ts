@@ -9,7 +9,7 @@ function usage(): void {
     process.exitCode = 2;
 }
 
-export async function main(args = process.argv.slice(2), compile: (source: string) => Promise<string> = compileDrawDsl): Promise<void> {
+export async function main(args = process.argv.slice(2)): Promise<void> {
     const [command, second] = args;
     if (command === "--check") {
         if (!second || args.length !== 2) return usage();
@@ -28,6 +28,6 @@ export async function main(args = process.argv.slice(2), compile: (source: strin
         return;
     }
     if (!command || !second || args.length !== 2) return usage();
-    await writeFile(second, await compile(await readFile(command, "utf8")), "utf8");
+    await writeFile(second, await compileDrawDsl(await readFile(command, "utf8")), "utf8");
     console.log(`Created ${second}`);
 }

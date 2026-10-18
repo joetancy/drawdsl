@@ -69,6 +69,16 @@ test("direct short routes do not acquire terminal-stub backtracking", async () =
     assert.ok(path); assert.equal(path.points.length, 2);
 });
 
+test("configured endpoint clearance controls distance to a bend independently of obstacle clearance", async () => {
+    const e = edge("right", "right");
+    const scene = createScene([box("a", 0, 0), box("b", 0, 300)], [e], { ...DEFAULT_LAYOUT_CONFIG, edgeEndpointClearance: 60 });
+    const path = await routeSingle(scene, e, new Work(scene, emptyStats()));
+    assert.ok(path);
+    assert.ok(Math.abs(path.points[1]!.x - path.points[0]!.x) >= 60);
+    assert.ok(Math.abs(path.points.at(-2)!.x - path.points.at(-1)!.x) >= 60);
+    assert.deepEqual(validatePaths(scene, [path]), []);
+});
+
 test("self-loops have explicit geometry and distinct attachments", async () => {
     const e = { ...edge(), target: "a" }; const scene = makeScene([box("a", 0, 0)], e);
     const path = await routeSingle(scene, e, new Work(scene, emptyStats()));

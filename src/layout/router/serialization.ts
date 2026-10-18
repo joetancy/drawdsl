@@ -1,12 +1,11 @@
 import { isRenderable, type FlatLayoutNode, type Point } from "../../model.js";
-import { LEGACY_GEOMETRY_PRECISION, type GeometryPrecision } from "../../render/geometry-policy.js";
+import { ROUTED_GEOMETRY_PRECISION, type GeometryPrecision } from "../../render/geometry-policy.js";
 import { createScene } from "./scene.js";
 import type { CompletePath, Scene } from "./types.js";
 
 /** Reconstruct exactly the coordinates emitted by drawio.ts, including nesting. */
-export function serializedGeometry(scene: Scene, paths: readonly CompletePath[], precision: GeometryPrecision = LEGACY_GEOMETRY_PRECISION): { scene: Scene; paths: CompletePath[] } {
+export function serializedGeometry(scene: Scene, paths: readonly CompletePath[], precision: GeometryPrecision = ROUTED_GEOMETRY_PRECISION): { scene: Scene; paths: CompletePath[] } {
     const coordinate = (value: number): number => Number(value.toFixed(precision.coordinateDigits));
-    const fraction = (value: number): number => Number(Math.max(0, Math.min(1, value)).toFixed(precision.attachmentDigits));
     const converted = new Map<string, FlatLayoutNode>();
     const convert = (node: FlatLayoutNode): FlatLayoutNode => {
         const cached = converted.get(node.id);
@@ -21,7 +20,7 @@ export function serializedGeometry(scene: Scene, paths: readonly CompletePath[],
     const nodes = scene.nodes.map(convert);
     const attachment = (point: Point, id: string): Point => {
         const before = scene.byId.get(id)!; const after = converted.get(id)!;
-        return { x: after.x + fraction((point.x - before.x) / before.width) * after.width, y: after.y + fraction((point.y - before.y) / before.height) * after.height };
+        return { x: after.x + after.width / 2 + coordinate(point.x - before.x - before.width / 2), y: after.y + after.height / 2 + coordinate(point.y - before.y - before.height / 2) };
     };
     return {
         scene: createScene(nodes, scene.edges, scene.config, scene.policy),

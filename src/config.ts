@@ -43,7 +43,7 @@ export const DEFAULT_LAYOUT_CONFIG: LayoutConfig = {
     direction: "right",
     nodeSpacing: { root: 240, resource: 80, container: 160 },
     layerSpacing: 240,
-    edgeSpacing: 20,
+    edgeSpacing: 10,
     padding: {
         root: { top: 40, right: 40, bottom: 40, left: 40 },
         container: { top: 40, right: 80, bottom: 40, left: 80 },

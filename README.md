@@ -161,7 +161,7 @@ The ID `connections` is reserved for the implicit default layer. Layer IDs and n
 
 Use the preview checkboxes, **All flows**, **Architecture only**, or **Reset layers** to compare flows without recompiling, repositioning nodes, or rerouting edges. Nodes, waypoints, labels, zoom, and pan remain stable. Preview choices survive edits and theme changes, but do not change the source or canonical export. Use `visible=false` in the DSL when a flow should be saved or shared as initially hidden.
 
-The preview's **Beautify routes** option adds route nudging and cleanup for more polished spacing. Turn it off for much faster previews on large diagrams; routes remain orthogonal but may be less evenly spaced. The option is on by default, and the selected quality is used for `.drawio` downloads. CLI generation keeps beautified routing by default.
+The CLI and browser use the same TypeScript orthogonal router. Hidden connections reserve ports and lanes. Routing preserves node placement, prefers horizontal ports, separates parallel lines, and produces explicit geometry for every edge, including self-loops. A failed route reports an error instead of leaving draw.io to invent a path. The Help menu can display measured routing time.
 
 Exported `.drawio` files contain native root-level layers for Connections and every named flow, while nodes remain on Architecture. The original DSL is stored on the Architecture layer as the `drawdslSource` custom property, so the source travels with the diagram as a snapshot. Open the file directly in draw.io and use its Layers panel.
 
@@ -258,7 +258,7 @@ core:layout application_grid {
 
 Labels support `\n`, `\"`, and `\\` escapes, including literal multiline quoted labels; CRLF line endings parse like LF. Errors report the offending source line in both the CLI and the playground, where a Go-to-line button focuses the editor.
 
-When omitted, directional rows and columns use 240px gaps, resource grids use 80px gaps, container-only grids use 160px gaps, and routed edge lanes use 20px. Root padding is 40px; visible containers use 40px vertically and 80px horizontally; invisible `core:layout` containers have no padding. Explicit document-level `node-spacing` or `padding` replaces these tiered defaults.
+When omitted, directional rows and columns use 240px gaps, resource grids use 80px gaps, container-only grids use 160px gaps, and routed edge lanes use a minimum centreline pitch of 10px. Root padding is 40px; visible containers use 40px vertically and 80px horizontally; invisible `core:layout` containers have no padding. Explicit document-level `node-spacing` or `padding` replaces these tiered defaults.
 
 Containers can also override the document flow direction for their non-grid children:
 
@@ -274,7 +274,7 @@ Container directions support `right`, `left`, `down`, and `up`. A local `directi
 
 The custom placement engine positions the hierarchy in declaration order, independently of connections. Root objects use the document direction; `left` and `up` place the first declared object at the right or bottom. Mixed-size objects are centered across the row or column. The orthogonal router uses the completed geometry. Visible containers unrelated to either endpoint remain routing obstacles, while source and destination ancestor containers stay traversable so connections can enter and leave them. `core:layout` is never an obstacle. Draw.io receives the resulting bendpoints and attachment points.
 
-`edge-spacing` sets the target pitch for clear, overlapping parallel route segments. The obstacle-aware cleanup equalizes movable interior runs and separates closer lanes; fixed endpoint stubs, junctions, and obstacles can prevent uniform spacing near nodes or turns. A straight route is not bent solely to create a parallel lane. Unrelated visible container borders receive the internal 40px routing clearance; source and destination ancestors remain traversable. Perpendicular crossings are allowed and do not affect routing.
+`edge-spacing` enforces a minimum distance between parallel line centres (default 10 diagram units). Wider strokes and arrowheads can require more space: empty stroke gaps are at least 8 units, obstacle gaps and parallel visible-border gaps at least 12. Automatic ports prefer left/right sides; explicit side selectors retain their side with distinct attachment positions. Several edges can share a passage as separate lines within its capacity. Isolated perpendicular crossings are permitted; common stubs, shared spans, T-junctions and corner touches are rejected. Routing never moves nodes or widens containers. Bounded search can report capacity, search-exhaustion or budget errors. See [the routing contract](docs/routing-contract.md) and [measured benchmarks](docs/routing-benchmarks.md) for geometry, effort limits and reference-machine results.
 
 Explicit `T:`, `R:`, `B:`, and `L:` endpoint selectors remain available when a relationship needs a specific source or target side.
 

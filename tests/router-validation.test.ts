@@ -86,7 +86,7 @@ test("negative fractional geometry passes, and effective serialized geometry is 
     const fractional = scene([edge()], [node("a", 0, 0, 80, 83.3333), node("b", 400, 0.004, 80, 83.3333)]);
     const before = path("e", 30.0049);
     assert.deepEqual(categories([before], fractional), []);
-    const rounded = serializedGeometry(fractional, [before]);
+    const rounded = serializedGeometry(fractional, [before], { coordinateDigits: 2, attachmentDigits: 4 });
     assert.ok(validatePaths(rounded.scene, rounded.paths).some((d) => d.category === "diagonal"));
 });
 

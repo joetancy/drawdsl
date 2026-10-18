@@ -1,8 +1,7 @@
 import "./web.css";
 import skillText from "../SKILL.md?raw";
 import starter from "../examples/example.drawdsl?raw";
-import { initRouter } from "./layout/libavoid.js";
-import type { CompileOptions } from "./layout/router/compiler.js";
+import type { CompileOptions } from "./compiler.js";
 import { compileDrawDsl } from "./compiler.js";
 import { parseDsl } from "./parser.js";
 import { formatDsl } from "./formatter.js";
@@ -31,7 +30,6 @@ const foldToggle = document.querySelector<HTMLButtonElement>("#fold-toggle")!;
 const preview = document.querySelector<HTMLDivElement>("#preview")!;
 const layerPreview = new LayerPreview(preview);
 const previewStatus = document.querySelector<HTMLSpanElement>("#preview-status")!;
-const beautifyRoutes = document.querySelector<HTMLInputElement>("#beautify-routes")!;
 const routingDebug = document.querySelector<HTMLInputElement>("#routing-debug")!;
 const routingTime = document.querySelector<HTMLSpanElement>("#routing-time")!;
 const status = document.querySelector<HTMLOutputElement>("#status")!;
@@ -132,8 +130,6 @@ function ensureLineVisible(fullLine: number): void {
     const region = foldRegions.find((candidate) => candidate.start < fullLine && fullLine <= candidate.end);
     if (region) view.dispatch({ effects: unfoldEffect.of({ from: view.state.doc.line(region.start + 1).to, to: view.state.doc.line(region.end + 1).to }) });
 }
-const routerReady = import.meta.env.MODE === "routing-candidate" ? Promise.resolve() : initRouter(new URL("../node_modules/libavoid-js/dist/libavoid.wasm", import.meta.url).href);
-routerReady.catch(() => {});
 const viewerReady = new Promise<void>((resolve, reject) => {
     const script = document.createElement("script");
     script.src = "https://viewer.diagrams.net/js/viewer-static.min.js";
@@ -353,19 +349,14 @@ async function render(): Promise<void> {
     const src = showingXml ? dslSource : getEditorFull();
     setPreviewStatus("Updating preview…", "info", true);
     try {
-        await routerReady;
-        if (!current()) return;
         const onRoutingTime = (milliseconds: number) => {
             if (current()) routingTime.textContent = `Edge routing: ${milliseconds.toFixed(1)} ms`;
         };
-        let xml: string;
-        if (import.meta.env.MODE === "routing-candidate") {
-            const { compileCandidateDrawDsl } = await import("./layout/router/compiler.js");
-            const options = { signal: controller.signal, onRoutingTime };
-            // Race injection exists only in this internal test build.
-            const injected = (window as Window & { __drawdslRoutingTestCompile?: TestCompiler }).__drawdslRoutingTestCompile;
-            xml = injected ? await injected(src, options, compileCandidateDrawDsl) : await compileCandidateDrawDsl(src, options);
-        } else xml = await compileDrawDsl(src, beautifyRoutes.checked ? "beautiful" : "fast", onRoutingTime);
+        const options = { signal: controller.signal, onRoutingTime };
+        const injected = import.meta.env.MODE === "test"
+            ? (window as Window & { __drawdslRoutingTestCompile?: TestCompiler }).__drawdslRoutingTestCompile
+            : undefined;
+        const xml = injected ? await injected(src, options, compileDrawDsl) : await compileDrawDsl(src, options);
         if (!current()) return;
         latestXml = xml;
         lastGoodXml = xml;
@@ -667,14 +658,6 @@ autoRefresh.addEventListener("change", () => {
     }
 });
 refreshPreview.addEventListener("click", () => { void render(); });
-beautifyRoutes.addEventListener("change", () => {
-    markSourceChanged();
-    if (autoRefresh.checked) void render();
-    else {
-        refreshPreview.disabled = false;
-        setPreviewStatus("Route option changed · refresh to update", "warning");
-    }
-});
 routingDebug.addEventListener("change", () => { routingTime.hidden = !routingDebug.checked; });
 gotoError.addEventListener("click", focusErrorLine);
 function setEditorMode(): void {

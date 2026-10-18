@@ -4,150 +4,196 @@
     <mxGraphModel grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
       <root>
         <mxCell id="0"/>
-        <mxCell id="1" parent="0"/>
-        <mxCell id="cloud" value="AWS Cloud" style="points=[[0,0],[0.25,0],[0.5,0],[0.75,0],[1,0],[1,0.25],[1,0.5],[1,0.75],[1,1],[0.75,1],[0.5,1],[0.25,1],[0,1],[0,0.75],[0,0.5],[0,0.25]];outlineConnect=0;gradientColor=none;html=1;whiteSpace=wrap;fontSize=12;fontStyle=0;container=1;pointerEvents=0;collapsible=0;recursiveResize=0;shape=mxgraph.aws4.group;verticalAlign=top;align=left;spacingLeft=30;dashed=0;fillColor=none;strokeColor=#232F3E;grIcon=mxgraph.aws4.group_aws_cloud_alt;fontColor=#232F3E;" vertex="1" parent="1">
-          <mxGeometry x="360.00" y="140.00" width="3163.00" height="615.00" as="geometry"/>
+        <object id="1" label="Architecture" drawdslSource="# Example architecture demonstrating hierarchy-aware routing and connection layers.&#xa;direction right&#xa;node-spacing 120&#xa;edge-spacing 24&#xa;&#xa;color request = #F90&#xa;color async = #2563EB&#xa;color dataflow = #15803D&#xa;color operations = #7C3AED&#xa;color platform = #EEF2F7&#xa;&#xa;aws:internet internet &quot;Public internet&quot;&#xa;core:image reference_image &quot;https://placehold.co/320x200/png?text=External+image&quot;&#xa;&#xa;aws:cloud cloud &quot;AWS Cloud&quot; {&#xa;    aws:region singapore &quot;ap-southeast-1&quot; {&#xa;        aws:vpc app_vpc &quot;Application VPC&quot; {&#xa;            aws:public_subnet web_subnet &quot;Public subnet&quot; {&#xa;                aws:cloudfront cdn &quot;CloudFront&quot;&#xa;                aws:alb alb &quot;Application Load Balancer&quot;&#xa;                aws:apigateway api &quot;API Gateway&quot;&#xa;            }&#xa;&#xa;            aws:private_subnet app_subnet &quot;Application subnet&quot; {&#xa;                aws:lambda lambda1 &quot;Orders Lambda&quot;&#xa;                aws:lambda lambda2 &quot;Notifications Lambda&quot;&#xa;                aws:dynamodb data &quot;Orders DynamoDB&quot;&#xa;                aws:sqs queue &quot;Job queue&quot;&#xa;                core:text app_note &quot;Private application workloads&quot;&#xa;            }&#xa;        }&#xa;&#xa;        aws:vpc data_vpc &quot;Data VPC&quot; {&#xa;            aws:private_subnet data_subnet &quot;Data subnet&quot; {&#xa;                aws:rds database &quot;Reporting database&quot;&#xa;                aws:s3 bucket &quot;Archive bucket&quot;&#xa;            }&#xa;        }&#xa;&#xa;        core:group operations_group &quot;Operations&quot; [background=platform] {&#xa;            col 2&#xa;            aws:sns topic &quot;Deployment notifications&quot;&#xa;            aws:cloudwatch_2 monitoring &quot;Monitoring&quot;&#xa;            core:text ops_note &quot;Shared platform services&quot;&#xa;        }&#xa;    }&#xa;}&#xa;&#xa;# Unassigned edges belong to the implicit Connections layer.&#xa;internet --&gt; cdn : DNS / HTTPS&#xa;&#xa;# Request path: layer defaults style the complete synchronous flow.&#xa;# Endpoint selectors and a chained edge are both supported inside a layer.&#xa;layer requests &quot;Request flow&quot; [color=request, width=2] {&#xa;    cdn -.-&gt; alb : cached requests&#xa;    R:alb --&gt; L:api --&gt; lambda1&#xa;}&#xa;&#xa;# Data flow starts visible and reuses shared nodes from the request flow.&#xa;# The DynamoDB-to-database edge overrides the layer width.&#xa;layer persistence &quot;Persistence flow&quot; [color=dataflow, width=2] {&#xa;    lambda1 &lt;--&gt; data : reads and writes&#xa;    data --&gt; database [width=3] : replicates&#xa;    lambda1 --&gt; bucket : archives&#xa;}&#xa;&#xa;# Async processing starts hidden but is still laid out and routed with all other edges.&#xa;layer async_jobs &quot;Async jobs&quot; [color=async, width=2, visible=false] {&#xa;    lambda1 -.- lambda2 : peer handoff&#xa;    lambda2 &lt;-.-&gt; queue : async jobs&#xa;}&#xa;&#xa;# An edge may reference a layer before the layer declaration.&#xa;topic --&gt; lambda2 [layer=operations] : notifications&#xa;&#xa;layer operations &quot;Operations flow&quot; [color=operations, visible=false] {&#xa;    monitoring --- api : observes&#xa;    ops_note -.- app_note : runbook&#xa;}&#xa;"><mxCell parent="0"/></object>
+        <mxCell id="layer:connections" value="Connections" parent="0" visible="1"/>
+        <mxCell id="layer:requests" value="Request flow" parent="0" visible="1"/>
+        <mxCell id="layer:persistence" value="Persistence flow" parent="0" visible="1"/>
+        <mxCell id="layer:async_jobs" value="Async jobs" parent="0" visible="0"/>
+        <mxCell id="layer:operations" value="Operations flow" parent="0" visible="0"/>
+        <mxCell id="cloud" value="AWS Cloud" style="points=[[0,0],[0.25,0],[0.5,0],[0.75,0],[1,0],[1,0.25],[1,0.5],[1,0.75],[1,1],[0.75,1],[0.5,1],[0.25,1],[0,1],[0,0.75],[0,0.5],[0,0.25]];outlineConnect=0;gradientColor=none;html=1;whiteSpace=wrap;fontSize=12;fontStyle=0;container=1;pointerEvents=0;collapsible=0;recursiveResize=0;shape=mxgraph.aws4.group;verticalAlign=top;align=left;spacingLeft=30;fillColor=none;strokeColor=#232F3E;grIcon=mxgraph.aws4.group_aws_cloud_alt;fontColor=#232F3E;" vertex="1" parent="1">
+          <mxGeometry x="758.00000000" y="40.00000000" width="2530.00000000" height="1033.00000000" as="geometry"/>
         </mxCell>
-        <mxCell id="singapore" value="ap-southeast-1" style="points=[[0,0],[0.25,0],[0.5,0],[0.75,0],[1,0],[1,0.25],[1,0.5],[1,0.75],[1,1],[0.75,1],[0.5,1],[0.25,1],[0,1],[0,0.75],[0,0.5],[0,0.25]];outlineConnect=0;gradientColor=none;html=1;whiteSpace=wrap;fontSize=12;fontStyle=0;container=1;pointerEvents=0;collapsible=0;recursiveResize=0;shape=mxgraph.aws4.group;verticalAlign=top;align=left;spacingLeft=30;dashed=0;fillColor=none;strokeColor=#00A4A6;grIcon=mxgraph.aws4.group_region;fontColor=#147EBA;dashed=1;" vertex="1" parent="cloud">
-          <mxGeometry x="40.00" y="40.00" width="3083.00" height="535.00" as="geometry"/>
+        <mxCell id="singapore" value="ap-southeast-1" style="points=[[0,0],[0.25,0],[0.5,0],[0.75,0],[1,0],[1,0.25],[1,0.5],[1,0.75],[1,1],[0.75,1],[0.5,1],[0.25,1],[0,1],[0,0.75],[0,0.5],[0,0.25]];outlineConnect=0;gradientColor=none;html=1;whiteSpace=wrap;fontSize=12;fontStyle=0;container=1;pointerEvents=0;collapsible=0;recursiveResize=0;shape=mxgraph.aws4.group;verticalAlign=top;align=left;spacingLeft=30;fillColor=none;strokeColor=#00A4A6;grIcon=mxgraph.aws4.group_region;fontColor=#147EBA;dashed=1;" vertex="1" parent="cloud">
+          <mxGeometry x="80.00000000" y="40.00000000" width="2370.00000000" height="953.00000000" as="geometry"/>
         </mxCell>
-        <mxCell id="app_vpc" value="Application VPC" style="points=[[0,0],[0.25,0],[0.5,0],[0.75,0],[1,0],[1,0.25],[1,0.5],[1,0.75],[1,1],[0.75,1],[0.5,1],[0.25,1],[0,1],[0,0.75],[0,0.5],[0,0.25]];outlineConnect=0;gradientColor=none;html=1;whiteSpace=wrap;fontSize=12;fontStyle=0;container=1;pointerEvents=0;collapsible=0;recursiveResize=0;shape=mxgraph.aws4.group;verticalAlign=top;align=left;spacingLeft=30;dashed=0;fillColor=none;strokeColor=#8C4FFF;grIcon=mxgraph.aws4.group_vpc2;fontColor=#AAB7B8;" vertex="1" parent="singapore">
-          <mxGeometry x="543.00" y="40.00" width="1920.00" height="455.00" as="geometry"/>
+        <mxCell id="app_vpc" value="Application VPC" style="points=[[0,0],[0.25,0],[0.5,0],[0.75,0],[1,0],[1,0.25],[1,0.5],[1,0.75],[1,1],[0.75,1],[0.5,1],[0.25,1],[0,1],[0,0.75],[0,0.5],[0,0.25]];outlineConnect=0;gradientColor=none;html=1;whiteSpace=wrap;fontSize=12;fontStyle=0;container=1;pointerEvents=0;collapsible=0;recursiveResize=0;shape=mxgraph.aws4.group;verticalAlign=top;align=left;spacingLeft=30;fillColor=none;strokeColor=#8C4FFF;grIcon=mxgraph.aws4.group_vpc2;fontColor=#AAB7B8;" vertex="1" parent="singapore">
+          <mxGeometry x="80.00000000" y="40.00000000" width="1494.00000000" height="440.00000000" as="geometry"/>
         </mxCell>
-        <mxCell id="web_subnet" value="Public subnet" style="points=[[0,0],[0.25,0],[0.5,0],[0.75,0],[1,0],[1,0.25],[1,0.5],[1,0.75],[1,1],[0.75,1],[0.5,1],[0.25,1],[0,1],[0,0.75],[0,0.5],[0,0.25]];outlineConnect=0;gradientColor=none;html=1;whiteSpace=wrap;fontSize=12;fontStyle=0;container=1;pointerEvents=0;collapsible=0;recursiveResize=0;shape=mxgraph.aws4.group;verticalAlign=top;align=left;spacingLeft=30;dashed=0;fillColor=#F2F6E8;strokeColor=#7AA116;grIcon=mxgraph.aws4.group_security_group;grStroke=0;fontColor=#248814;" vertex="1" parent="app_vpc">
-          <mxGeometry x="40.00" y="147.50" width="800.00" height="160.00" as="geometry"/>
+        <mxCell id="web_subnet" value="Public subnet" style="points=[[0,0],[0.25,0],[0.5,0],[0.75,0],[1,0],[1,0.25],[1,0.5],[1,0.75],[1,1],[0.75,1],[0.5,1],[0.25,1],[0,1],[0,0.75],[0,0.5],[0,0.25]];outlineConnect=0;gradientColor=none;html=1;whiteSpace=wrap;fontSize=12;fontStyle=0;container=1;pointerEvents=0;collapsible=0;recursiveResize=0;shape=mxgraph.aws4.group;verticalAlign=top;align=left;spacingLeft=30;fillColor=#F2F6E8;strokeColor=#7AA116;grIcon=mxgraph.aws4.group_security_group;grStroke=0;fontColor=#248814;" vertex="1" parent="app_vpc">
+          <mxGeometry x="80.00000000" y="40.00000000" width="440.00000000" height="360.00000000" as="geometry"/>
         </mxCell>
-        <mxCell id="app_subnet" value="Application subnet" style="points=[[0,0],[0.25,0],[0.5,0],[0.75,0],[1,0],[1,0.25],[1,0.5],[1,0.75],[1,1],[0.75,1],[0.5,1],[0.25,1],[0,1],[0,0.75],[0,0.5],[0,0.25]];outlineConnect=0;gradientColor=none;html=1;whiteSpace=wrap;fontSize=12;fontStyle=0;container=1;pointerEvents=0;collapsible=0;recursiveResize=0;shape=mxgraph.aws4.group;verticalAlign=top;align=left;spacingLeft=30;dashed=0;fillColor=#E6F6F7;strokeColor=#00A4A6;grIcon=mxgraph.aws4.group_security_group;grStroke=0;fontColor=#147EBA;" vertex="1" parent="app_vpc">
-          <mxGeometry x="1080.00" y="40.00" width="800.00" height="375.00" as="geometry"/>
+        <mxCell id="app_subnet" value="Application subnet" style="points=[[0,0],[0.25,0],[0.5,0],[0.75,0],[1,0],[1,0.25],[1,0.5],[1,0.75],[1,1],[0.75,1],[0.5,1],[0.25,1],[0,1],[0,0.75],[0,0.5],[0,0.25]];outlineConnect=0;gradientColor=none;html=1;whiteSpace=wrap;fontSize=12;fontStyle=0;container=1;pointerEvents=0;collapsible=0;recursiveResize=0;shape=mxgraph.aws4.group;verticalAlign=top;align=left;spacingLeft=30;fillColor=#E6F6F7;strokeColor=#00A4A6;grIcon=mxgraph.aws4.group_security_group;grStroke=0;fontColor=#147EBA;" vertex="1" parent="app_vpc">
+          <mxGeometry x="640.00000000" y="42.00000000" width="774.00000000" height="356.00000000" as="geometry"/>
         </mxCell>
-        <mxCell id="data_vpc" value="Data VPC" style="points=[[0,0],[0.25,0],[0.5,0],[0.75,0],[1,0],[1,0.25],[1,0.5],[1,0.75],[1,1],[0.75,1],[0.5,1],[0.25,1],[0,1],[0,0.75],[0,0.5],[0,0.25]];outlineConnect=0;gradientColor=none;html=1;whiteSpace=wrap;fontSize=12;fontStyle=0;container=1;pointerEvents=0;collapsible=0;recursiveResize=0;shape=mxgraph.aws4.group;verticalAlign=top;align=left;spacingLeft=30;dashed=0;fillColor=none;strokeColor=#8C4FFF;grIcon=mxgraph.aws4.group_vpc2;fontColor=#AAB7B8;" vertex="1" parent="singapore">
-          <mxGeometry x="2703.00" y="147.50" width="340.00" height="240.00" as="geometry"/>
+        <mxCell id="data_vpc" value="Data VPC" style="points=[[0,0],[0.25,0],[0.5,0],[0.75,0],[1,0],[1,0.25],[1,0.5],[1,0.75],[1,1],[0.75,1],[0.5,1],[0.25,1],[0,1],[0,0.75],[0,0.5],[0,0.25]];outlineConnect=0;gradientColor=none;html=1;whiteSpace=wrap;fontSize=12;fontStyle=0;container=1;pointerEvents=0;collapsible=0;recursiveResize=0;shape=mxgraph.aws4.group;verticalAlign=top;align=left;spacingLeft=30;fillColor=none;strokeColor=#8C4FFF;grIcon=mxgraph.aws4.group_vpc2;fontColor=#AAB7B8;" vertex="1" parent="singapore">
+          <mxGeometry x="1694.00000000" y="141.00000000" width="596.00000000" height="238.00000000" as="geometry"/>
         </mxCell>
-        <mxCell id="data_subnet" value="Data subnet" style="points=[[0,0],[0.25,0],[0.5,0],[0.75,0],[1,0],[1,0.25],[1,0.5],[1,0.75],[1,1],[0.75,1],[0.5,1],[0.25,1],[0,1],[0,0.75],[0,0.5],[0,0.25]];outlineConnect=0;gradientColor=none;html=1;whiteSpace=wrap;fontSize=12;fontStyle=0;container=1;pointerEvents=0;collapsible=0;recursiveResize=0;shape=mxgraph.aws4.group;verticalAlign=top;align=left;spacingLeft=30;dashed=0;fillColor=#E6F6F7;strokeColor=#00A4A6;grIcon=mxgraph.aws4.group_security_group;grStroke=0;fontColor=#147EBA;" vertex="1" parent="data_vpc">
-          <mxGeometry x="40.00" y="40.00" width="260.00" height="160.00" as="geometry"/>
+        <mxCell id="data_subnet" value="Data subnet" style="points=[[0,0],[0.25,0],[0.5,0],[0.75,0],[1,0],[1,0.25],[1,0.5],[1,0.75],[1,1],[0.75,1],[0.5,1],[0.25,1],[0,1],[0,0.75],[0,0.5],[0,0.25]];outlineConnect=0;gradientColor=none;html=1;whiteSpace=wrap;fontSize=12;fontStyle=0;container=1;pointerEvents=0;collapsible=0;recursiveResize=0;shape=mxgraph.aws4.group;verticalAlign=top;align=left;spacingLeft=30;fillColor=#E6F6F7;strokeColor=#00A4A6;grIcon=mxgraph.aws4.group_security_group;grStroke=0;fontColor=#147EBA;" vertex="1" parent="data_vpc">
+          <mxGeometry x="80.00000000" y="40.00000000" width="436.00000000" height="158.00000000" as="geometry"/>
         </mxCell>
-        <mxCell id="operations" value="Operations" style="points=[[0,0],[0.25,0],[0.5,0],[0.75,0],[1,0],[1,0.25],[1,0.5],[1,0.75],[1,1],[0.75,1],[0.5,1],[0.25,1],[0,1],[0,0.75],[0,0.5],[0,0.25]];outlineConnect=0;gradientColor=none;html=1;whiteSpace=wrap;fontSize=12;fontStyle=0;container=1;pointerEvents=0;collapsible=0;recursiveResize=0;shape=rectangle;verticalAlign=top;align=left;spacingLeft=30;dashed=0;fillColor=none;strokeColor=#879196;rounded=1;fontColor=#232F3E;" vertex="1" parent="singapore">
-          <mxGeometry x="40.00" y="160.00" width="263.00" height="215.00" as="geometry"/>
+        <mxCell id="operations_group" value="Operations" style="points=[[0,0],[0.25,0],[0.5,0],[0.75,0],[1,0],[1,0.25],[1,0.5],[1,0.75],[1,1],[0.75,1],[0.5,1],[0.25,1],[0,1],[0,0.75],[0,0.5],[0,0.25]];outlineConnect=0;gradientColor=none;html=1;whiteSpace=wrap;fontSize=12;fontStyle=0;container=1;pointerEvents=0;collapsible=0;recursiveResize=0;shape=rectangle;verticalAlign=top;align=left;spacingLeft=30;fillColor=#EEF2F7;strokeColor=#879196;fontColor=#232F3E;rounded=0;" vertex="1" parent="singapore">
+          <mxGeometry x="556.50000000" y="600.00000000" width="541.00000000" height="313.00000000" as="geometry"/>
         </mxCell>
         <mxCell id="internet" value="Public internet" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#232F3D;strokeColor=none;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=12;fontStyle=0;aspect=fixed;pointerEvents=1;shape=mxgraph.aws4.internet;" vertex="1" parent="1">
-          <mxGeometry x="40.00" y="423.50" width="80.00" height="48.00" as="geometry"/>
+          <mxGeometry x="40.00000000" y="532.50000000" width="78.00000000" height="48.00000000" as="geometry"/>
         </mxCell>
-        <mxCell id="reference_image" value="" style="shape=image;imageAspect=0;aspect=fixed;html=1;image=https://placehold.co/320x200/png?text=External+image;imageAspect=0;aspect=fixed;html=1;" vertex="1" parent="1">
-          <mxGeometry x="40.00" y="40.00" width="160.00" height="80.00" as="geometry"/>
+        <mxCell id="reference_image" value="" style="shape=image;imageAspect=1;aspect=fixed;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;image=https://placehold.co/320x200/png?text=External+image;imageAspect=1;aspect=fixed;html=1;" vertex="1" parent="1">
+          <mxGeometry x="358.00000000" y="516.50000000" width="160.00000000" height="80.00000000" as="geometry"/>
         </mxCell>
-        <mxCell id="cdn" value="CloudFront" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#8C4FFF;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=12;fontStyle=0;aspect=fixed;pointerEvents=1;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.cloudfront;" vertex="1" parent="web_subnet">
-          <mxGeometry x="40.00" y="40.00" width="80.00" height="80.00" as="geometry"/>
+        <mxCell id="cdn" value="CloudFront" style="sketch=0;points=[[0,0,0],[0.25,0,0],[0.5,0,0],[0.75,0,0],[1,0,0],[0,1,0],[0.25,1,0],[0.5,1,0],[0.75,1,0],[1,1,0],[0,0.25,0],[0,0.5,0],[0,0.75,0],[1,0.25,0],[1,0.5,0],[1,0.75,0]];outlineConnect=0;fontColor=#232F3E;fillColor=#8C4FFF;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=12;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.cloudfront;" vertex="1" parent="web_subnet">
+          <mxGeometry x="81.00000000" y="41.00000000" width="78.00000000" height="78.00000000" as="geometry"/>
         </mxCell>
         <mxCell id="alb" value="Application Load Balancer" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#8C4FFF;strokeColor=none;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=12;fontStyle=0;aspect=fixed;pointerEvents=1;shape=mxgraph.aws4.application_load_balancer;" vertex="1" parent="web_subnet">
-          <mxGeometry x="360.00" y="40.00" width="80.00" height="80.00" as="geometry"/>
+          <mxGeometry x="280.00000000" y="40.00000000" width="80.00000000" height="80.00000000" as="geometry"/>
         </mxCell>
         <mxCell id="api" value="API Gateway" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#E7157B;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=12;fontStyle=0;aspect=fixed;pointerEvents=1;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.api_gateway;" vertex="1" parent="web_subnet">
-          <mxGeometry x="680.00" y="40.00" width="80.00" height="80.00" as="geometry"/>
+          <mxGeometry x="80.00000000" y="240.00000000" width="80.00000000" height="80.00000000" as="geometry"/>
         </mxCell>
-        <mxCell id="lambda1" value="Orders Lambda" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#ED7100;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=12;fontStyle=0;aspect=fixed;pointerEvents=1;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.lambda;" vertex="1" parent="app_subnet">
-          <mxGeometry x="40.00" y="108.33" width="80.00" height="80.00" as="geometry"/>
+        <mxCell id="lambda1" value="Orders Lambda" style="sketch=0;points=[[0,0,0],[0.25,0,0],[0.5,0,0],[0.75,0,0],[1,0,0],[0,1,0],[0.25,1,0],[0.5,1,0],[0.75,1,0],[1,1,0],[0,0.25,0],[0,0.5,0],[0,0.75,0],[1,0.25,0],[1,0.5,0],[1,0.75,0]];outlineConnect=0;fontColor=#232F3E;fillColor=#ED7100;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=12;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.lambda;" vertex="1" parent="app_subnet">
+          <mxGeometry x="80.00000000" y="40.00000000" width="78.00000000" height="78.00000000" as="geometry"/>
         </mxCell>
-        <mxCell id="lambda2" value="Notifications Lambda" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#ED7100;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=12;fontStyle=0;aspect=fixed;pointerEvents=1;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.lambda;" vertex="1" parent="app_subnet">
-          <mxGeometry x="360.00" y="95.00" width="80.00" height="80.00" as="geometry"/>
+        <mxCell id="lambda2" value="Notifications Lambda" style="sketch=0;points=[[0,0,0],[0.25,0,0],[0.5,0,0],[0.75,0,0],[1,0,0],[0,1,0],[0.25,1,0],[0.5,1,0],[0.75,1,0],[1,1,0],[0,0.25,0],[0,0.5,0],[0,0.75,0],[1,0.25,0],[1,0.5,0],[1,0.75,0]];outlineConnect=0;fontColor=#232F3E;fillColor=#ED7100;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=12;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.lambda;" vertex="1" parent="app_subnet">
+          <mxGeometry x="348.00000000" y="40.00000000" width="78.00000000" height="78.00000000" as="geometry"/>
         </mxCell>
-        <mxCell id="data" value="Orders DynamoDB" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#C925D1;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=12;fontStyle=0;aspect=fixed;pointerEvents=1;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.dynamodb;" vertex="1" parent="app_subnet">
-          <mxGeometry x="360.00" y="255.00" width="80.00" height="80.00" as="geometry"/>
+        <mxCell id="data" value="Orders DynamoDB" style="sketch=0;points=[[0,0,0],[0.25,0,0],[0.5,0,0],[0.75,0,0],[1,0,0],[0,1,0],[0.25,1,0],[0.5,1,0],[0.75,1,0],[1,1,0],[0,0.25,0],[0,0.5,0],[0,0.75,0],[1,0.25,0],[1,0.5,0],[1,0.75,0]];outlineConnect=0;fontColor=#232F3E;fillColor=#C925D1;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=12;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.dynamodb;" vertex="1" parent="app_subnet">
+          <mxGeometry x="616.00000000" y="40.00000000" width="78.00000000" height="78.00000000" as="geometry"/>
         </mxCell>
-        <mxCell id="queue" value="Job queue" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#E7157B;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=12;fontStyle=0;aspect=fixed;pointerEvents=1;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.sqs;" vertex="1" parent="app_subnet">
-          <mxGeometry x="680.00" y="95.00" width="80.00" height="80.00" as="geometry"/>
+        <mxCell id="queue" value="Job queue" style="sketch=0;points=[[0,0,0],[0.25,0,0],[0.5,0,0],[0.75,0,0],[1,0,0],[0,1,0],[0.25,1,0],[0.5,1,0],[0.75,1,0],[1,1,0],[0,0.25,0],[0,0.5,0],[0,0.75,0],[1,0.25,0],[1,0.5,0],[1,0.75,0]];outlineConnect=0;fontColor=#232F3E;fillColor=#E7157B;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=12;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.sqs;" vertex="1" parent="app_subnet">
+          <mxGeometry x="80.00000000" y="238.00000000" width="78.00000000" height="78.00000000" as="geometry"/>
         </mxCell>
         <mxCell id="app_note" value="Private application workloads" style="shape=rectangle;rounded=0;whiteSpace=wrap;html=1;fontColor=#232F3E;align=left;verticalAlign=middle;spacing=8;fontSize=14;fillColor=#ffffff;strokeColor=#64748b;" vertex="1" parent="app_subnet">
-          <mxGeometry x="40.00" y="40.00" width="218.00" height="35.00" as="geometry"/>
+          <mxGeometry x="278.00000000" y="259.50000000" width="218.00000000" height="35.00000000" as="geometry"/>
         </mxCell>
-        <mxCell id="database" value="Reporting database" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#527FFF;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=12;fontStyle=0;aspect=fixed;pointerEvents=1;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.rds;" vertex="1" parent="data_subnet">
-          <mxGeometry x="40.00" y="40.00" width="80.00" height="80.00" as="geometry"/>
+        <mxCell id="database" value="Reporting database" style="sketch=0;points=[[0,0,0],[0.25,0,0],[0.5,0,0],[0.75,0,0],[1,0,0],[0,1,0],[0.25,1,0],[0.5,1,0],[0.75,1,0],[1,1,0],[0,0.25,0],[0,0.5,0],[0,0.75,0],[1,0.25,0],[1,0.5,0],[1,0.75,0]];outlineConnect=0;fontColor=#232F3E;fillColor=#C925D1;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=12;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.rds;" vertex="1" parent="data_subnet">
+          <mxGeometry x="80.00000000" y="40.00000000" width="78.00000000" height="78.00000000" as="geometry"/>
         </mxCell>
-        <mxCell id="bucket" value="Archive bucket" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#7AA116;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=12;fontStyle=0;aspect=fixed;pointerEvents=1;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.s3;" vertex="1" parent="data_subnet">
-          <mxGeometry x="140.00" y="40.00" width="80.00" height="80.00" as="geometry"/>
+        <mxCell id="bucket" value="Archive bucket" style="sketch=0;points=[[0,0,0],[0.25,0,0],[0.5,0,0],[0.75,0,0],[1,0,0],[0,1,0],[0.25,1,0],[0.5,1,0],[0.75,1,0],[1,1,0],[0,0.25,0],[0,0.5,0],[0,0.75,0],[1,0.25,0],[1,0.5,0],[1,0.75,0]];outlineConnect=0;fontColor=#232F3E;fillColor=#7AA116;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=12;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.s3;" vertex="1" parent="data_subnet">
+          <mxGeometry x="278.00000000" y="40.00000000" width="78.00000000" height="78.00000000" as="geometry"/>
         </mxCell>
-        <mxCell id="topic" value="Deployment notifications" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#E7157B;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=12;fontStyle=0;aspect=fixed;pointerEvents=1;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.sns;" vertex="1" parent="operations">
-          <mxGeometry x="40.00" y="40.00" width="80.00" height="80.00" as="geometry"/>
+        <mxCell id="topic" value="Deployment notifications" style="sketch=0;points=[[0,0,0],[0.25,0,0],[0.5,0,0],[0.75,0,0],[1,0,0],[0,1,0],[0.25,1,0],[0.5,1,0],[0.75,1,0],[1,1,0],[0,0.25,0],[0,0.5,0],[0,0.75,0],[1,0.25,0],[1,0.5,0],[1,0.75,0]];outlineConnect=0;fontColor=#232F3E;fillColor=#E7157B;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=12;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.sns;" vertex="1" parent="operations_group">
+          <mxGeometry x="132.50000000" y="40.00000000" width="78.00000000" height="78.00000000" as="geometry"/>
         </mxCell>
-        <mxCell id="monitoring" value="Monitoring" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#BC1356;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=12;fontStyle=0;aspect=fixed;pointerEvents=1;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.cloudwatch_2;" vertex="1" parent="operations">
-          <mxGeometry x="140.00" y="40.00" width="80.00" height="80.00" as="geometry"/>
+        <mxCell id="monitoring" value="Monitoring" style="sketch=0;points=[[0,0,0],[0.25,0,0],[0.5,0,0],[0.75,0,0],[1,0,0],[0,1,0],[0.25,1,0],[0.5,1,0],[0.75,1,0],[1,1,0],[0,0.25,0],[0,0.5,0],[0,0.75,0],[1,0.25,0],[1,0.5,0],[1,0.75,0]];points=[[0,0,0],[0.25,0,0],[0.5,0,0],[0.75,0,0],[1,0,0],[0,1,0],[0.25,1,0],[0.5,1,0],[0.75,1,0],[1,1,0],[0,0.25,0],[0,0.5,0],[0,0.75,0],[1,0.25,0],[1,0.5,0],[1,0.75,0]];outlineConnect=0;fontColor=#232F3E;fillColor=#E7157B;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=12;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.cloudwatch_2;" vertex="1" parent="operations_group">
+          <mxGeometry x="383.00000000" y="40.00000000" width="78.00000000" height="78.00000000" as="geometry"/>
         </mxCell>
-        <mxCell id="ops_note" value="Shared platform services" style="shape=rectangle;rounded=0;whiteSpace=wrap;html=1;fontColor=#232F3E;align=left;verticalAlign=middle;spacing=8;fontSize=14;fillColor=#ffffff;strokeColor=#64748b;" vertex="1" parent="operations">
-          <mxGeometry x="40.00" y="140.00" width="183.00" height="35.00" as="geometry"/>
+        <mxCell id="ops_note" value="Shared platform services" style="shape=rectangle;rounded=0;whiteSpace=wrap;html=1;fontColor=#232F3E;align=left;verticalAlign=middle;spacing=8;fontSize=14;fillColor=#ffffff;strokeColor=#64748b;" vertex="1" parent="operations_group">
+          <mxGeometry x="80.00000000" y="238.00000000" width="183.00000000" height="35.00000000" as="geometry"/>
         </mxCell>
-        <mxCell id="edge_1_internet_cdn" value="HTTPS" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=1;endArrow=block;endFill=1;startArrow=none;startFill=0;dashed=0;exitX=0.8000;exitY=1.0000;exitPerimeter=1;entryX=0.2000;entryY=1.0000;entryPerimeter=1;" edge="1" parent="1" source="internet" target="cdn">
+        <mxCell id="edge:1:internet:cdn" value="DNS / HTTPS" style="edgeStyle=orthogonalEdgeStyle;noEdgeStyle=1;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startSize=6;endSize=6;strokeWidth=1;endArrow=block;endFill=1;startArrow=none;startFill=0;dashed=0;exitX=0.500000000000;exitY=0.500000000000;exitDx=39.00000000;exitDy=0.00000000;exitPerimeter=0;entryX=0.500000000000;entryY=0.500000000000;entryDx=-39.00000000;entryDy=0.00000000;entryPerimeter=0;" edge="1" parent="layer:connections" source="internet" target="cdn">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="104.00" y="563.00"/>
-              <mxPoint x="1039.00" y="563.00"/>
+              <mxPoint x="158.00000000" y="556.50000000"/>
+              <mxPoint x="158.00000000" y="-104.00000000"/>
+              <mxPoint x="1039.00000000" y="-104.00000000"/>
+              <mxPoint x="1039.00000000" y="240.00000000"/>
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="edge_2_cdn_alb" value="cached requests" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=1;endArrow=block;endFill=1;startArrow=none;startFill=0;dashed=1;exitX=1.0000;exitY=0.4000;exitPerimeter=1;entryX=0.0000;entryY=0.4000;entryPerimeter=1;" edge="1" parent="1" source="cdn" target="alb">
+        <mxCell id="edge:2:cdn:alb" value="cached requests" style="edgeStyle=orthogonalEdgeStyle;noEdgeStyle=1;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startSize=6;endSize=6;strokeWidth=2;strokeColor=#FF9900;endArrow=block;endFill=1;startArrow=none;startFill=0;dashed=1;exitX=0.500000000000;exitY=0.500000000000;exitDx=39.00000000;exitDy=0.00000000;exitPerimeter=0;entryX=0.500000000000;entryY=0.500000000000;entryDx=-40.00000000;entryDy=0.00000000;entryPerimeter=0;" edge="1" parent="layer:requests" source="cdn" target="alb">
           <mxGeometry relative="1" as="geometry">
           </mxGeometry>
         </mxCell>
-        <mxCell id="edge_3_alb_api" value="forwards" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=1;endArrow=block;endFill=1;startArrow=none;startFill=0;dashed=0;exitX=1.0000;exitY=0.4000;exitPerimeter=1;entryX=0.0000;entryY=0.4000;entryPerimeter=1;" edge="1" parent="1" source="alb" target="api">
-          <mxGeometry relative="1" as="geometry">
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="edge_4_api_lambda1" value="invokes" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=1;endArrow=none;endFill=0;startArrow=none;startFill=0;dashed=0;exitX=1.0000;exitY=0.3552;exitPerimeter=1;entryX=0.0000;entryY=0.8448;entryPerimeter=1;" edge="1" parent="1" source="api" target="lambda1">
-          <mxGeometry relative="1" as="geometry">
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="edge_5_lambda1_lambda2" value="peer handoff" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=1;endArrow=none;endFill=0;startArrow=none;startFill=0;dashed=1;exitX=1.0000;exitY=0.4167;exitPerimeter=1;entryX=0.0000;entryY=0.5833;entryPerimeter=1;" edge="1" parent="1" source="lambda1" target="lambda2">
-          <mxGeometry relative="1" as="geometry">
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="edge_6_lambda1_data" value="reads and writes" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=1;endArrow=block;endFill=1;startArrow=block;startFill=1;dashed=0;exitX=0.6000;exitY=1.0000;exitPerimeter=1;entryX=0.0000;entryY=0.2000;entryPerimeter=1;" edge="1" parent="1" source="lambda1" target="data">
+        <mxCell id="edge:3:alb:api" value="" style="edgeStyle=orthogonalEdgeStyle;noEdgeStyle=1;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startSize=6;endSize=6;strokeWidth=2;strokeColor=#FF9900;endArrow=block;endFill=1;startArrow=none;startFill=0;dashed=0;exitX=0.500000000000;exitY=0.500000000000;exitDx=40.00000000;exitDy=0.00000000;exitPerimeter=0;entryX=0.500000000000;entryY=0.500000000000;entryDx=-40.00000000;entryDy=-8.50000000;entryPerimeter=0;" edge="1" parent="layer:requests" source="alb" target="api">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="2111.00" y="531.00"/>
+              <mxPoint x="1398.00000000" y="240.00000000"/>
+              <mxPoint x="1398.00000000" y="293.00000000"/>
+              <mxPoint x="1038.00000000" y="293.00000000"/>
+              <mxPoint x="1038.00000000" y="431.50000000"/>
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="edge_7_lambda2_queue" value="async jobs" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=1;endArrow=block;endFill=1;startArrow=block;startFill=1;dashed=1;exitX=1.0000;exitY=0.4000;exitPerimeter=1;entryX=0.0000;entryY=0.4000;entryPerimeter=1;" edge="1" parent="1" source="lambda2" target="queue">
-          <mxGeometry relative="1" as="geometry">
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="edge_8_data_database" value="persists" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=1;endArrow=block;endFill=1;startArrow=none;startFill=0;dashed=0;exitX=1.0000;exitY=0.2000;exitPerimeter=1;entryX=0.2000;entryY=1.0000;entryPerimeter=1;" edge="1" parent="1" source="data" target="database">
+        <mxCell id="edge:4:api:lambda1" value="" style="edgeStyle=orthogonalEdgeStyle;noEdgeStyle=1;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startSize=6;endSize=6;strokeWidth=2;strokeColor=#FF9900;endArrow=block;endFill=1;startArrow=none;startFill=0;dashed=0;exitX=0.500000000000;exitY=0.500000000000;exitDx=-40.00000000;exitDy=15.50000000;exitPerimeter=0;entryX=0.500000000000;entryY=0.500000000000;entryDx=-39.00000000;entryDy=0.00000000;entryPerimeter=0;" edge="1" parent="layer:requests" source="api" target="lambda1">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="3199.00" y="531.00"/>
+              <mxPoint x="1014.00000000" y="455.50000000"/>
+              <mxPoint x="1014.00000000" y="-80.00000000"/>
+              <mxPoint x="1598.00000000" y="-80.00000000"/>
+              <mxPoint x="1598.00000000" y="241.00000000"/>
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="edge_9_lambda1_bucket" value="archives" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=1;endArrow=block;endFill=1;startArrow=none;startFill=0;dashed=0;exitX=1.0000;exitY=0.6000;exitPerimeter=1;entryX=0.2000;entryY=0.0000;entryPerimeter=1;" edge="1" parent="1" source="lambda1" target="bucket">
+        <mxCell id="edge:5:lambda1:data" value="reads and writes" style="edgeStyle=orthogonalEdgeStyle;noEdgeStyle=1;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startSize=6;endSize=6;strokeWidth=2;strokeColor=#15803D;endArrow=block;endFill=1;startArrow=block;startFill=1;dashed=0;exitX=0.500000000000;exitY=0.500000000000;exitDx=39.00000000;exitDy=-20.50000000;exitPerimeter=0;entryX=0.500000000000;entryY=0.500000000000;entryDx=-39.00000000;entryDy=0.00000000;entryPerimeter=0;" edge="1" parent="layer:persistence" source="lambda1" target="data">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="2263.00" y="416.33"/>
-              <mxPoint x="2263.00" y="443.00"/>
-              <mxPoint x="2983.00" y="443.00"/>
-              <mxPoint x="2983.00" y="399.50"/>
-              <mxPoint x="3299.00" y="399.50"/>
+              <mxPoint x="1804.00000000" y="220.50000000"/>
+              <mxPoint x="1804.00000000" y="265.00000000"/>
+              <mxPoint x="1893.00000000" y="265.00000000"/>
+              <mxPoint x="1893.00000000" y="293.00000000"/>
+              <mxPoint x="2134.00000000" y="293.00000000"/>
+              <mxPoint x="2134.00000000" y="241.00000000"/>
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="edge_10_topic_lambda2" value="notifications" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=1;endArrow=block;endFill=1;startArrow=none;startFill=0;dashed=0;exitX=0.8000;exitY=0.0000;exitPerimeter=1;entryX=0.0000;entryY=0.2000;entryPerimeter=1;" edge="1" parent="1" source="topic" target="lambda2">
+        <mxCell id="edge:6:data:database" value="replicates" style="edgeStyle=orthogonalEdgeStyle;noEdgeStyle=1;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startSize=6;endSize=6;strokeWidth=3;strokeColor=#15803D;endArrow=block;endFill=1;startArrow=none;startFill=0;dashed=0;exitX=0.500000000000;exitY=0.500000000000;exitDx=39.00000000;exitDy=0.00000000;exitPerimeter=0;entryX=0.500000000000;entryY=0.500000000000;entryDx=-39.00000000;entryDy=0.00000000;entryPerimeter=0;" edge="1" parent="layer:persistence" source="data" target="database">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="544.00" y="359.50"/>
-              <mxPoint x="2263.00" y="359.50"/>
-              <mxPoint x="2263.00" y="371.00"/>
+              <mxPoint x="2292.00000000" y="241.00000000"/>
+              <mxPoint x="2292.00000000" y="-104.00000000"/>
+              <mxPoint x="2652.00000000" y="-104.00000000"/>
+              <mxPoint x="2652.00000000" y="340.00000000"/>
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="edge_11_monitoring_api" value="observes" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=1;endArrow=none;endFill=0;startArrow=none;startFill=0;dashed=0;exitX=1.0000;exitY=0.2000;exitPerimeter=1;entryX=0.2000;entryY=0.0000;entryPerimeter=1;" edge="1" parent="1" source="monitoring" target="api">
+        <mxCell id="edge:7:lambda1:bucket" value="archives" style="edgeStyle=orthogonalEdgeStyle;noEdgeStyle=1;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startSize=6;endSize=6;strokeWidth=2;strokeColor=#15803D;endArrow=block;endFill=1;startArrow=none;startFill=0;dashed=0;exitX=0.500000000000;exitY=0.500000000000;exitDx=39.00000000;exitDy=27.50000000;exitPerimeter=0;entryX=0.500000000000;entryY=0.500000000000;entryDx=-39.00000000;entryDy=0.00000000;entryPerimeter=0;" edge="1" parent="layer:persistence" source="lambda1" target="bucket">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="1679.00" y="396.00"/>
+              <mxPoint x="1756.00000000" y="268.50000000"/>
+              <mxPoint x="1756.00000000" y="-80.00000000"/>
+              <mxPoint x="2850.00000000" y="-80.00000000"/>
+              <mxPoint x="2850.00000000" y="340.00000000"/>
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="edge_12_ops_note_app_note" value="runbook" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=1;endArrow=none;endFill=0;startArrow=none;startFill=0;dashed=1;exitX=1.0000;exitY=0.2000;exitPerimeter=1;entryX=0.0000;entryY=0.8000;entryPerimeter=1;" edge="1" parent="1" source="ops_note" target="app_note">
+        <mxCell id="edge:8:lambda1:lambda2" value="peer handoff" style="edgeStyle=orthogonalEdgeStyle;noEdgeStyle=1;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startSize=6;endSize=6;strokeWidth=2;strokeColor=#2563EB;endArrow=none;endFill=0;startArrow=none;startFill=0;dashed=1;exitX=0.500000000000;exitY=0.500000000000;exitDx=39.00000000;exitDy=3.50000000;exitPerimeter=0;entryX=0.500000000000;entryY=0.500000000000;entryDx=-39.00000000;entryDy=0.00000000;entryPerimeter=0;" edge="1" parent="layer:async_jobs" source="lambda1" target="lambda2">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="823.00" y="487.00"/>
-              <mxPoint x="823.00" y="328.00"/>
+              <mxPoint x="1780.00000000" y="244.50000000"/>
+              <mxPoint x="1780.00000000" y="289.00000000"/>
+              <mxPoint x="1866.00000000" y="289.00000000"/>
+              <mxPoint x="1866.00000000" y="241.00000000"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge:9:lambda2:queue" value="async jobs" style="edgeStyle=orthogonalEdgeStyle;noEdgeStyle=1;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startSize=6;endSize=6;strokeWidth=2;strokeColor=#2563EB;endArrow=block;endFill=1;startArrow=block;startFill=1;dashed=1;exitX=0.500000000000;exitY=0.500000000000;exitDx=39.00000000;exitDy=-11.50000000;exitPerimeter=0;entryX=0.500000000000;entryY=0.500000000000;entryDx=-39.00000000;entryDy=0.00000000;entryPerimeter=0;" edge="1" parent="layer:async_jobs" source="lambda2" target="queue">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="2104.00000000" y="229.50000000"/>
+              <mxPoint x="2104.00000000" y="317.00000000"/>
+              <mxPoint x="1598.00000000" y="317.00000000"/>
+              <mxPoint x="1598.00000000" y="439.00000000"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge:10:topic:lambda2" value="notifications" style="edgeStyle=orthogonalEdgeStyle;noEdgeStyle=1;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startSize=6;endSize=6;strokeWidth=1;strokeColor=#7C3AED;endArrow=block;endFill=1;startArrow=none;startFill=0;dashed=0;exitX=0.500000000000;exitY=0.500000000000;exitDx=39.00000000;exitDy=0.00000000;exitPerimeter=0;entryX=0.500000000000;entryY=0.500000000000;entryDx=39.00000000;entryDy=12.50000000;entryPerimeter=0;" edge="1" parent="layer:operations" source="topic" target="lambda2">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1645.00000000" y="759.00000000"/>
+              <mxPoint x="1645.00000000" y="573.00000000"/>
+              <mxPoint x="1780.00000000" y="573.00000000"/>
+              <mxPoint x="1780.00000000" y="341.00000000"/>
+              <mxPoint x="2024.00000000" y="341.00000000"/>
+              <mxPoint x="2024.00000000" y="253.50000000"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge:11:monitoring:api" value="observes" style="edgeStyle=orthogonalEdgeStyle;noEdgeStyle=1;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startSize=6;endSize=6;strokeWidth=1;strokeColor=#7C3AED;endArrow=none;endFill=0;startArrow=none;startFill=0;dashed=0;exitX=0.500000000000;exitY=0.500000000000;exitDx=-39.00000000;exitDy=0.00000000;exitPerimeter=0;entryX=0.500000000000;entryY=0.500000000000;entryDx=40.00000000;entryDy=0.00000000;entryPerimeter=0;" edge="1" parent="layer:operations" source="monitoring" target="api">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1737.50000000" y="759.00000000"/>
+              <mxPoint x="1737.50000000" y="1153.00000000"/>
+              <mxPoint x="1198.00000000" y="1153.00000000"/>
+              <mxPoint x="1198.00000000" y="440.00000000"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge:12:ops_note:app_note" value="runbook" style="edgeStyle=orthogonalEdgeStyle;noEdgeStyle=1;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startSize=6;endSize=6;strokeWidth=1;strokeColor=#7C3AED;endArrow=none;endFill=0;startArrow=none;startFill=0;dashed=1;exitX=0.500000000000;exitY=0.500000000000;exitDx=91.50000000;exitDy=0.00000000;exitPerimeter=0;entryX=0.500000000000;entryY=0.500000000000;entryDx=109.00000000;entryDy=0.00000000;entryPerimeter=0;" edge="1" parent="layer:operations" source="ops_note" target="app_note">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1697.50000000" y="935.50000000"/>
+              <mxPoint x="1697.50000000" y="1177.00000000"/>
+              <mxPoint x="2094.00000000" y="1177.00000000"/>
+              <mxPoint x="2094.00000000" y="439.00000000"/>
             </Array>
           </mxGeometry>
         </mxCell>

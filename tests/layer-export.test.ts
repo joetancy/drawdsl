@@ -73,9 +73,9 @@ test("root layers preserve container-relative node geometry and absolute waypoin
     const edges: RoutedEdge[] = [{ id: "edge:1:a:b", source: "a", target: "b", operator: "-->", layerId: "requests", label: "Invoke", points: [{ x: 350, y: 250 }, { x: 350, y: 270 }], declarationOrder: 3 }];
     const layers: AstLayer[] = [{ id: "requests", label: "Requests", visible: false, declarationOrder: 0 }];
     const xml = renderMxGraphModel(nodes, edges, layers);
-    assert.match(xml, /x="20.00" y="30.00" width="40.00" height="40.00"/);
-    assert.match(xml, /<mxPoint x="350.00" y="250.00"\/>/);
-    assert.match(xml, /<mxPoint x="350.00" y="270.00"\/>/);
+    assert.match(xml, /x="20.00000000" y="30.00000000" width="40.00000000" height="40.00000000"/);
+    assert.match(xml, /<mxPoint x="350.00000000" y="250.00000000"\/>/);
+    assert.match(xml, /<mxPoint x="350.00000000" y="270.00000000"\/>/);
     assert.match(cell(xml, "edge:1:a:b"), /value="Invoke".*parent="layer:requests"/);
 });
 

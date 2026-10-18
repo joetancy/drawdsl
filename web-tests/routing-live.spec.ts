@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { compileCandidateDrawDsl, layoutCandidateDocument } from "../src/layout/router/compiler.js";
+import { compileDrawDsl } from "../src/compiler.js";
+import { layoutDocument } from "../src/layout/index.js";
 import { createScene } from "../src/layout/router/scene.js";
 import { serializedGeometry } from "../src/layout/router/serialization.js";
 import { validatePaths } from "../src/layout/router/validate.js";
@@ -9,12 +10,14 @@ import { ROUTED_GEOMETRY_PRECISION } from "../src/render/geometry-policy.js";
 import { parseDsl } from "../src/parser.js";
 import type { CompletePath } from "../src/layout/router/types.js";
 
-test("native viewer preserves validated candidate paths, nested bounds and hidden layers", async ({ page }, testInfo) => {
+test("native viewer preserves validated paths, nested bounds and hidden layers", async ({ page }, testInfo) => {
     test.skip(process.env.DRAWDSL_LIVE_VIEWER !== "1", "Actual viewer requires network access");
     test.setTimeout(180_000);
     await page.goto("./#dsl=core%3Abox%20starter");
     await expect(page.locator("#preview-status")).toHaveText("Up to date", { timeout: 60_000 });
     const extra: Record<string, string> = {
+        example: await readFile("examples/example.drawdsl", "utf8"),
+        flows: await readFile("examples/flows.drawdsl", "utf8"),
         "labels-and-styles": 'core:box a "API"\ncore:box b "Store"\nlayer requests "Requests" [color=#2563EB, width=3] {\n a <--> b : Request & response\n}\nlayer hidden "Events" [visible=false] {\n a -.-> b [color=#15803D, width=2] : Notify\n}',
         "cloud-facing": "aws:lambda a\naws:sqs b\na --> b",
         "cloud-container": "aws:vpc group {\n aws:lambda a\n}\naws:sqs b\ngroup --> b\na --> b",
@@ -22,7 +25,7 @@ test("native viewer preserves validated candidate paths, nested bounds and hidde
     for (const name of ["facing", "stacked", "repeated", "mixed-fan", "hidden-flow", "self-loops", "nested", "container-endpoint", "explicit-sides", "greedy-trap", "marked-capacity", ...Object.keys(extra)]) {
         const source = extra[name] ?? await readFile(`tests/fixtures/routing/${name}.drawdsl`, "utf8");
         const ast = parseDsl(source, { edgeSpacing: 10 });
-        const layout = await layoutCandidateDocument(ast);
+        const layout = await layoutDocument(ast);
         const scene = createScene(layout.nodes, ast.edges, ast.layout);
         const planned: CompletePath[] = layout.edges.map((edge) => {
             const side = (source: boolean) => {
@@ -32,7 +35,7 @@ test("native viewer preserves validated candidate paths, nested bounds and hidde
             return { edgeId: edge.id, sourceSide: side(true), targetSide: side(false), points: [edge.sourcePoint!, ...edge.points, edge.targetPoint!] };
         });
         const effective = serializedGeometry(scene, planned, ROUTED_GEOMETRY_PRECISION);
-        const xml = await compileCandidateDrawDsl(source);
+        const xml = await compileDrawDsl(source);
         const captured = await page.evaluate(async ({ xml, edgeIds, nodeIds }) => {
             const element = document.createElement("div"); element.className = "mxgraph";
             element.dataset.mxgraph = JSON.stringify({ xml, nav: true, resize: true, toolbar: "zoom" });
@@ -58,7 +61,7 @@ test("native viewer preserves validated candidate paths, nested bounds and hidde
             const after = edgeIds.map((id) => JSON.stringify(model.getCell(id).geometry));
             for (const cell of Object.values(model.cells) as any[]) if (cell.parent?.id === "0") model.setVisible(cell, true);
             graph.refresh(); graph.view.validate();
-            return { paths, nodes, stored, after };
+            return { paths, nodes, stored, after, svg: new XMLSerializer().serializeToString(graph.getSvg(null, 1, 10)) };
         }, { xml, edgeIds: ast.edges.map((edge) => edge.id), nodeIds: layout.nodes.filter((node) => node.definition.render !== false && !node.definition.layoutOnly).map((node) => node.id) });
         expect(captured.after, name).toEqual(captured.stored);
         const rendered = effective.paths.map((path) => ({ ...path, points: simplify(captured.paths.find((p) => p.id === path.edgeId)!.points) }));
@@ -88,7 +91,11 @@ test("native viewer preserves validated candidate paths, nested bounds and hidde
         if (process.env.DRAWDSL_CAPTURE_CANDIDATE === "1") {
             await mkdir("tests/fixtures/routing/candidate-render", { recursive: true });
             await writeFile(`tests/fixtures/routing/candidate-render/${name}.json`, JSON.stringify(captured, null, 2) + "\n");
-            await page.screenshot({ path: `tests/fixtures/routing/candidate-render/${name}.png` });
+            await writeFile(`tests/fixtures/routing/candidate-render/${name}.svg`, captured.svg);
+            const render = await page.context().newPage();
+            await render.setContent(captured.svg);
+            await render.locator("svg").screenshot({ path: `tests/fixtures/routing/candidate-render/${name}.png` });
+            await render.close();
         }
         await page.screenshot({ path: testInfo.outputPath(`${name}.png`) });
     }

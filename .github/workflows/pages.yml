@@ -30,16 +30,16 @@ jobs:
       - run: npm run web:build
       - run: npx playwright install --with-deps chromium
       - run: npm run test:web
-      - name: Verify native viewer layers and candidate routing
+      - name: Verify native viewer layers and routing
         run: npx playwright test web-tests/layers-live.spec.ts web-tests/routing-live.spec.ts web-tests/router-marker.spec.ts
         env:
           DRAWDSL_LIVE_VIEWER: "1"
-      - name: Build internal routing candidate
-        run: npx vite build --mode routing-candidate
-      - name: Verify candidate browser integration
-        run: npx playwright test web-tests/routing-candidate.spec.ts
+      - name: Build instrumented browser tests
+        run: npx vite build --mode test
+      - name: Verify browser revision and cancellation guards
+        run: npx playwright test web-tests/routing-browser.spec.ts
         env:
-          DRAWDSL_CANDIDATE_BUILD: "1"
+          DRAWDSL_TEST_BUILD: "1"
       - name: Restore production build
         run: npm run web:build
       - name: Save browser test evidence

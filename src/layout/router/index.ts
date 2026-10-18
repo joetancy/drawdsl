@@ -5,7 +5,7 @@ import { routeSingle } from "./single.js";
 import { Work, WorkStopped } from "./search.js";
 import { emptyStats, type Outcome, type RoutingOptions } from "./types.js";
 
-/** Candidate-only single-edge harness. Production continues through routing.ts. */
+/** Direct single-edge harness for search and geometry tests. */
 export async function routeSingleEdge(nodes: readonly FlatLayoutNode[], edge: AstEdge, config: LayoutConfig, options: RoutingOptions = {}): Promise<Outcome> {
     const stats = emptyStats();
     const scene = createScene(nodes, [edge], config);
@@ -18,7 +18,7 @@ export async function routeSingleEdge(nodes: readonly FlatLayoutNode[], edge: As
     } finally { options.onStats?.(stats); }
 }
 
-/** Candidate-only global allocation harness, pending repair and production gates. */
+/** Global allocation harness for slot and lane tests. */
 export async function routeAllocated(nodes: readonly FlatLayoutNode[], edges: readonly AstEdge[], config: LayoutConfig, options: RoutingOptions = {}): Promise<Outcome> {
     const { initialChoices, planAllocated } = await import("./planner.js");
     const scene = createScene(nodes, edges, config); const stats = emptyStats();
@@ -28,8 +28,8 @@ export async function routeAllocated(nodes: readonly FlatLayoutNode[], edges: re
     } finally { options.onStats?.(stats); }
 }
 
-/** Full candidate pipeline; public production cutover remains gated. */
-export async function routeCandidate(nodes: readonly FlatLayoutNode[], edges: readonly AstEdge[], config: LayoutConfig, options: RoutingOptions = {}): Promise<Outcome> {
+/** One complete routing pipeline with deterministic work and failure outcomes. */
+export async function routeScene(nodes: readonly FlatLayoutNode[], edges: readonly AstEdge[], config: LayoutConfig, options: RoutingOptions = {}): Promise<Outcome> {
     const { planScene } = await import("./planner.js");
     const scene = createScene(nodes, edges, config); const stats = emptyStats();
     try { return await planScene(scene, new Work(scene, stats, options)); } catch (error) {

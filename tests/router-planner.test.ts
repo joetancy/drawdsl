@@ -4,7 +4,7 @@ import test from "node:test";
 import { DEFAULT_LAYOUT_CONFIG } from "../src/config.js";
 import { parseDsl } from "../src/parser.js";
 import { positionDocument } from "../src/layout/placement.js";
-import { routeCandidate, routeSingleEdge } from "../src/layout/router/index.js";
+import { routeScene, routeSingleEdge } from "../src/layout/router/index.js";
 import { createScene } from "../src/layout/router/scene.js";
 import { initialChoices, planAllocated, planScene } from "../src/layout/router/planner.js";
 import { Work } from "../src/layout/router/search.js";
@@ -37,7 +37,7 @@ test("joint repair changes an accepted early route and keeps every automatic end
 
 test("a shorter vertical solution cannot replace a complete horizontal result", async () => {
     const fixture = await loadRoutingFixture("stacked"); const config = { ...fixture.ast.layout, edgeSpacing: 10 };
-    const horizontal = await routeCandidate(fixture.nodes, fixture.ast.edges, config);
+    const horizontal = await routeScene(fixture.nodes, fixture.ast.edges, config);
     const verticalEdge = { ...fixture.ast.edges[0]!, sourceSide: "bottom" as const, targetSide: "top" as const };
     const vertical = await routeSingleEdge(fixture.nodes, verticalEdge, config);
     assert.equal(horizontal.kind, "ok"); assert.equal(vertical.kind, "ok");
@@ -51,8 +51,8 @@ test("a shorter vertical solution cannot replace a complete horizontal result", 
 
 test("fresh runs and reordered input Maps give identical geometry and work counters", async () => {
     const fixture = await loadRoutingFixture("greedy-trap"); const config = { ...fixture.ast.layout, edgeSpacing: 10 };
-    const first = await routeCandidate(fixture.nodes, fixture.ast.edges, config);
-    const second = await routeCandidate([...new Map(fixture.nodes.map((n) => [n.id, n])).values()].reverse(), [...fixture.ast.edges].reverse(), config);
+    const first = await routeScene(fixture.nodes, fixture.ast.edges, config);
+    const second = await routeScene([...new Map(fixture.nodes.map((n) => [n.id, n])).values()].reverse(), [...fixture.ast.edges].reverse(), config);
     assert.equal(first.kind, "ok"); assert.equal(second.kind, "ok");
     if (first.kind !== "ok" || second.kind !== "ok") return;
     assert.deepEqual(first.paths, second.paths);
@@ -93,7 +93,7 @@ test("a real multi-edge search yields to a scheduled task and actively cancels",
 for (const name of ["explicit-sides", "narrow-passage"]) {
     test(`bounded joint search produces valid output or scoped exhaustion for ${name}`, async () => {
         const fixture = await loadRoutingFixture(name); const config = { ...fixture.ast.layout, edgeSpacing: 10 };
-        const result = await routeCandidate(fixture.nodes, fixture.ast.edges, config);
+        const result = await routeScene(fixture.nodes, fixture.ast.edges, config);
         assert.ok(result.stats.repairRounds <= 4); assert.ok(result.stats.refinementPasses <= 2);
         if (result.kind === "ok") {
             assert.deepEqual(validatePaths(createScene(fixture.nodes, fixture.ast.edges, config), result.paths), []);

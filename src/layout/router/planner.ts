@@ -1,5 +1,5 @@
 import { accessConflicts, automaticEndpoint } from "./access.js";
-import { allocatePorts, singleEdgeTerminals, escape, packSide, sideLength, type SideChoice } from "./ports.js";
+import { allocatePorts, singleEdgeTerminals, escape, packSide, sideLength, sideCandidates, vertical, type SideChoice } from "./ports.js";
 import { LaneReservations } from "./lanes.js";
 import { routeTerminals } from "./single.js";
 import type { Work } from "./search.js";
@@ -83,7 +83,6 @@ export async function planAllocated(scene: Scene, choices: ReadonlyMap<string, S
 // Complete-set search is deliberately bounded; exhaustion is not impossibility.
 export async function planScene(scene: Scene, work: Work): Promise<Outcome> {
     type Candidate = { choices: Map<string, SideChoice>; order: readonly typeof scene.edges[number][]; reverse: boolean; slotVariant: number; rank: number };
-    const { sideCandidates, vertical } = await import("./ports.js");
     const { better, constrainedOrder, solutionScore } = await import("./refine.js");
     const { WorkStopped } = await import("./search.js");
     const initial: Candidate = { choices: initialChoices(scene), order: constrainedOrder(scene), reverse: false, slotVariant: 0, rank: 0 };

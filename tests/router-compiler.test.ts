@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readFile } from "node:fs/promises";
 import { DslError } from "../src/model.js";
-import { compileCandidateDrawDsl, layoutCandidateDocument } from "../src/layout/router/compiler.js";
+import { compileDrawDsl } from "../src/compiler.js";
+import { layoutDocument } from "../src/layout/index.js";
 import { parseDsl } from "../src/parser.js";
 import { loadRoutingFixture } from "./router-harness.js";
 import { ROUTED_GEOMETRY_PRECISION } from "../src/render/geometry-policy.js";
@@ -11,15 +12,15 @@ import { createScene } from "../src/layout/router/scene.js";
 import { validatePaths } from "../src/layout/router/validate.js";
 
 for (const name of ["facing", "stacked", "repeated", "mixed-fan", "self-loops", "hidden-flow", "nested", "container-endpoint", "greedy-trap", "marked-capacity"]) {
-    test(`candidate compiler preserves baseline placement and exports complete geometry: ${name}`, async () => {
+    test(`compiler preserves baseline placement and exports complete geometry: ${name}`, async () => {
         const fixture = await loadRoutingFixture(name);
         let routingTime = -1;
-        const layout = await layoutCandidateDocument(parseDsl(fixture.source, { edgeSpacing: 10 }), { onRoutingTime: (time) => { routingTime = time; } });
+        const layout = await layoutDocument(parseDsl(fixture.source, { edgeSpacing: 10 }), { onRoutingTime: (time) => { routingTime = time; } });
         const baseline = JSON.parse(await readFile(new URL(`fixtures/routing/baseline/${name}.placement.json`, import.meta.url), "utf8"));
         assert.deepEqual(JSON.parse(JSON.stringify(layout.nodes.map(({ id, x, y, width, height, parentId }) => ({ id, x, y, width, height, parentId })))), baseline);
         assert.ok(routingTime >= 0);
         assert.ok(layout.edges.every((edge) => edge.sourcePoint && edge.targetPoint));
-        const xml = await compileCandidateDrawDsl(fixture.source);
+        const xml = await compileDrawDsl(fixture.source);
         assert.equal((xml.match(/edge="1"/g) ?? []).length, fixture.ast.edges.length);
         assert.equal((xml.match(/entryX=/g) ?? []).length, fixture.ast.edges.length);
         assert.equal((xml.match(/exitX=/g) ?? []).length, fixture.ast.edges.length);
@@ -29,16 +30,16 @@ for (const name of ["facing", "stacked", "repeated", "mixed-fan", "self-loops", 
 
 test("routing failures retain the edge ID and source line and never export partial XML", async () => {
     const fixture = await loadRoutingFixture("impossible-demand");
-    await assert.rejects(compileCandidateDrawDsl(fixture.source), (error: unknown) => error instanceof DslError && !!error.line && error.message.includes("capacity") && error.message.includes("edge:"));
+    await assert.rejects(compileDrawDsl(fixture.source), (error: unknown) => error instanceof DslError && !!error.line && error.message.includes("capacity") && error.message.includes("edge:"));
 });
 
-test("candidate spacing defaults to ten while explicit values and legacy defaults stay intact", () => {
+test("spacing defaults to ten and explicit values override it", () => {
     assert.equal(parseDsl("core:box a", { edgeSpacing: 10 }).layout.edgeSpacing, 10);
     assert.equal(parseDsl("edge-spacing 24\ncore:box a", { edgeSpacing: 10 }).layout.edgeSpacing, 24);
-    assert.equal(parseDsl("core:box a").layout.edgeSpacing, 20);
+    assert.equal(parseDsl("core:box a").layout.edgeSpacing, 10);
 });
 
-test("candidate precision fixes normalized-attachment drift without relaxing tolerance", () => {
+test("export precision preserves fractional attachments without relaxing tolerance", () => {
     const ast = parseDsl("core:box a\ncore:box b\na --- b"); const nodes = loadGeometry();
     function loadGeometry() {
         const definition = ast.nodes[0]!.definition;
@@ -46,7 +47,7 @@ test("candidate precision fixes normalized-attachment drift without relaxing tol
     }
     const path = { edgeId: ast.edges[0]!.id, sourceSide: "right" as const, targetSide: "left" as const, points: [{ x: 80, y: 30.0049 }, { x: 400, y: 30.0049 }] };
     const scene = createScene(nodes, ast.edges, ast.layout);
-    const legacy = serializedGeometry(scene, [path]); const candidate = serializedGeometry(scene, [path], ROUTED_GEOMETRY_PRECISION);
+    const legacy = serializedGeometry(scene, [path], { coordinateDigits: 2, attachmentDigits: 4 }); const candidate = serializedGeometry(scene, [path], ROUTED_GEOMETRY_PRECISION);
     assert.ok(validatePaths(legacy.scene, legacy.paths).some((diagnostic) => diagnostic.category === "diagonal"));
     assert.deepEqual(validatePaths(candidate.scene, candidate.paths), []);
 });

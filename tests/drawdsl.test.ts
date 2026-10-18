@@ -6,7 +6,6 @@ import { parseDsl } from "../src/parser.js";
 import { qualifiedCandidates, resolveSymbol } from "../src/symbols/registry.js";
 import { renderDrawio, renderMxGraphModel } from "../src/render/drawio.js";
 import { layoutDocument } from "../src/layout/index.js";
-import { enforceGlobalEdgeSpacing } from "../src/layout/routing.js";
 import { DEFAULT_LAYOUT_CONFIG } from "../src/config.js";
 import { compileDrawDsl } from "../src/compiler.js";
 import { DRAWIO_RESOURCES } from "../src/generated/drawio-resources.js";
@@ -27,9 +26,9 @@ test("compiler boundary produces native draw.io XML", async () => {
     assert.ok(xml.includes('drawdslSource="aws:lambda source &quot;A &amp; B&quot;&#xa;aws:sqs target&#xa;source --&gt; target"'));
 });
 
-test("fast routing keeps orthogonal edge geometry", async () => {
+test("routing keeps orthogonal edge geometry", async () => {
     const ast = parseDsl("aws:lambda a\naws:sqs b\naws:sns c\na --> b\na --> c\nb --> c");
-    const layout = await layoutDocument(ast, "fast");
+    const layout = await layoutDocument(ast);
     assert.equal(layout.edges.length, ast.edges.length);
     for (const edge of layout.edges) {
         const points = [edge.sourcePoint!, ...edge.points, edge.targetPoint!];
@@ -122,8 +121,8 @@ R:sender --> B:queue`);
     assert.ok(distance(points.at(-2)!, points.at(-1)!) >= DEFAULT_LAYOUT_CONFIG.edgeEndpointClearance);
 
     const xml = renderDrawio(layout.nodes, layout.edges);
-    assert.match(xml, /exitX=1\.0000;exitY=0\.5000/);
-    assert.match(xml, /entryX=0\.5000;entryY=1\.0000/);
+    assert.match(xml, /exitX=0\.500000000000;exitY=0\.500000000000;exitDx=39\.00000000;exitDy=0\.00000000;exitPerimeter=0/);
+    assert.match(xml, /entryX=0\.500000000000;entryY=0\.500000000000;entryDx=0\.00000000;entryDy=39\.00000000;entryPerimeter=0/);
 });
 
 test("formatter uses four-space indentation", () => {
@@ -251,7 +250,7 @@ test("core:image size multiplier changes layout and exported geometry", async ()
     const image = layout.nodes[0]!;
     assert.equal(image.width, 320);
     assert.equal(image.height, 160);
-    assert.match(renderDrawio(layout.nodes, layout.edges), /<mxGeometry x="[^"]+" y="[^"]+" width="320\.00" height="160\.00" as="geometry"\/>/);
+    assert.match(renderDrawio(layout.nodes, layout.edges), /<mxGeometry x="[^"]+" y="[^"]+" width="320\.00000000" height="160\.00000000" as="geometry"\/>/);
     assert.throws(() => parseDsl('core:image image "https://example.com/a.png" [sizeMultiplier=0]'), /image size multiplier must be an integer/);
     assert.throws(() => parseDsl('core:image image "https://example.com/a.png" [sizeMultiplier=1.5]'), /image size multiplier must be an integer/);
 });
@@ -331,7 +330,7 @@ worker_a --> worker_d`);
     const xml = renderDrawio(layout.nodes, layout.edges);
     assert.doesNotMatch(xml, /id="columns"/);
     assert.match(xml, /parent="workers"/);
-    assert.match(xml, /exitPerimeter=1/);
+    assert.match(xml, /exitPerimeter=0/);
 });
 
 test("core:layout IDs are optional", () => {
@@ -448,7 +447,7 @@ core:group directed {
     assert.ok(first.y < second.y);
 });
 
-test("Libavoid routes around unrelated visible containers", async () => {
+test("router avoids unrelated visible containers", async () => {
     const ast = parseDsl(`core:layout row {
     grid-columns 3
     core:group left {
@@ -479,166 +478,6 @@ source --> target`);
     }
 });
 
-test("global edge spacing does not add bends solely to separate routes", () => {
-    const edges = [
-        { id: "first", source: "source_a", target: "target_a", operator: "-->" as const, declarationOrder: 0 },
-        { id: "second", source: "source_b", target: "target_b", operator: "-->" as const, declarationOrder: 1 },
-    ];
-    const routes = new Map([
-        ["first", { sourcePoint: { x: 0, y: 0 }, bendPoints: [{ x: 0, y: 50 }, { x: 200, y: 50 }], targetPoint: { x: 200, y: 100 } }],
-        ["second", { sourcePoint: { x: 20, y: 0 }, bendPoints: [{ x: 20, y: 62 }, { x: 180, y: 62 }], targetPoint: { x: 180, y: 100 } }],
-    ]);
-
-    enforceGlobalEdgeSpacing([], edges, routes, DEFAULT_LAYOUT_CONFIG);
-
-    assert.equal(routes.get("first")!.bendPoints.length, 2);
-    assert.equal(routes.get("second")!.bendPoints.length, 2);
-});
-
-test("global edge spacing separates genuinely overlapping route segments", () => {
-    const edges = [
-        { id: "first", source: "source_a", target: "target_a", operator: "-->" as const, declarationOrder: 0 },
-        { id: "second", source: "source_b", target: "target_b", operator: "-->" as const, declarationOrder: 1 },
-    ];
-    const routes = new Map([
-        ["first", { sourcePoint: { x: 0, y: 0 }, bendPoints: [{ x: 0, y: 50 }, { x: 200, y: 50 }], targetPoint: { x: 200, y: 100 } }],
-        ["second", { sourcePoint: { x: 20, y: 0 }, bendPoints: [{ x: 20, y: 50 }, { x: 180, y: 50 }], targetPoint: { x: 180, y: 100 } }],
-    ]);
-
-    enforceGlobalEdgeSpacing([], edges, routes, DEFAULT_LAYOUT_CONFIG);
-
-    assert.notEqual(routes.get("first")!.bendPoints[0]!.y, routes.get("second")!.bendPoints[0]!.y);
-});
-
-test("global edge spacing normalizes clear parallel runs to the configured pitch", () => {
-    const edges = [
-        { id: "first", source: "source_a", target: "target_a", operator: "-->" as const, declarationOrder: 0 },
-        { id: "second", source: "source_b", target: "target_b", operator: "-->" as const, declarationOrder: 1 },
-    ];
-    const routes = new Map([
-        ["first", { sourcePoint: { x: 0, y: 0 }, bendPoints: [{ x: 0, y: 50 }, { x: 200, y: 50 }], targetPoint: { x: 200, y: 100 } }],
-        ["second", { sourcePoint: { x: 20, y: 0 }, bendPoints: [{ x: 20, y: 90 }, { x: 180, y: 90 }], targetPoint: { x: 180, y: 100 } }],
-    ]);
-
-    enforceGlobalEdgeSpacing([], edges, routes, DEFAULT_LAYOUT_CONFIG);
-
-    const firstLane = routes.get("first")!.bendPoints.find((point, index, points) => points[index + 1]?.y === point.y)!.y;
-    const secondLane = routes.get("second")!.bendPoints.find((point, index, points) => points[index + 1]?.y === point.y)!.y;
-    assert.equal(Math.abs(firstLane - secondLane), DEFAULT_LAYOUT_CONFIG.edgeSpacing);
-});
-
-test("spacing finds long shared runs and neighboring lanes across negative bucket boundaries", () => {
-    const edges = [0, 1].map((declarationOrder) => ({
-        id: `edge${declarationOrder}`, source: `source${declarationOrder}`, target: `target${declarationOrder}`,
-        operator: "-->" as const, declarationOrder,
-    }));
-    for (const vertical of [false, true]) {
-        const point = (x: number, y: number) => vertical ? { x: y, y: x } : { x, y };
-        for (const lanes of [[-20.5, -20.5], [-20.5, -19.5], [-0.5, 0.5]]) {
-            const routes = new Map(edges.map((edge, i) => [edge.id, {
-                sourcePoint: point(-400 + i * 40, -200),
-                bendPoints: [point(-400 + i * 40, lanes[i]!), point(400 - i * 40, lanes[i]!)],
-                targetPoint: point(400 - i * 40, 200),
-            }]));
-            enforceGlobalEdgeSpacing([], edges, routes, DEFAULT_LAYOUT_CONFIG);
-            const finalLanes = edges.map((edge) => {
-                const route = routes.get(edge.id)!;
-                assert.equal(route.bendPoints.length, 2);
-                assert.deepEqual(route.sourcePoint, point(-400 + edge.declarationOrder * 40, -200));
-                assert.deepEqual(route.targetPoint, point(400 - edge.declarationOrder * 40, 200));
-                return vertical ? route.bendPoints[0]!.x : route.bendPoints[0]!.y;
-            });
-            assert.ok(Math.abs(finalLanes[0]! - finalLanes[1]!) >= DEFAULT_LAYOUT_CONFIG.edgeSpacing);
-        }
-    }
-});
-
-test("local spacing adjustments preserve unrelated distant routes", () => {
-    const edges = Array.from({ length: 52 }, (_, declarationOrder) => ({
-        id: `route${declarationOrder}`, source: `source${declarationOrder}`, target: `target${declarationOrder}`,
-        operator: "-->" as const, declarationOrder,
-    }));
-    const routes = new Map(edges.map((edge, index) => [edge.id, {
-        sourcePoint: { x: index < 2 ? index * 20 : index * 500, y: index < 2 ? 0 : index * 500 },
-        bendPoints: index < 2 ? [{ x: index * 20, y: index ? 90 : 50 }, { x: 200 - index * 20, y: index ? 90 : 50 }] : [],
-        targetPoint: { x: index < 2 ? 200 - index * 20 : index * 500 + 200, y: index < 2 ? 100 : index * 500 },
-    }]));
-    const distant = structuredClone(routes.get("route51"));
-    enforceGlobalEdgeSpacing([], edges, routes, DEFAULT_LAYOUT_CONFIG);
-    assert.deepEqual(routes.get("route51"), distant);
-    const lanes = ["route0", "route1"].map((id) => routes.get(id)!.bendPoints.find((point, index, points) => points[index + 1]?.y === point.y)!.y);
-    assert.equal(Math.abs(lanes[0]! - lanes[1]!), DEFAULT_LAYOUT_CONFIG.edgeSpacing);
-});
-
-test("global edge spacing preserves a clear straight route", () => {
-    const edges = [
-        { id: "bent", source: "source_a", target: "target_a", operator: "-->" as const, declarationOrder: 0 },
-        { id: "straight", source: "source_b", target: "target_b", operator: "-->" as const, declarationOrder: 1 },
-    ];
-    const routes = new Map([
-        ["bent", { sourcePoint: { x: 60, y: -80 }, bendPoints: [{ x: 60, y: 0 }, { x: 140, y: 0 }], targetPoint: { x: 140, y: -80 } }],
-        ["straight", { sourcePoint: { x: 0, y: 12 }, bendPoints: [{ x: 40, y: 12 }, { x: 40, y: 32 }, { x: 160, y: 32 }, { x: 160, y: 12 }], targetPoint: { x: 200, y: 12 } }],
-    ]);
-    enforceGlobalEdgeSpacing([], edges, routes, DEFAULT_LAYOUT_CONFIG);
-    assert.deepEqual(routes.get("straight")!.bendPoints, []);
-});
-
-test("edges from different sources keep separate lanes through a shared target", () => {
-    const icon = resolveSymbol({ namespace: "aws", name: "lambda" });
-    const point = (x: number, y: number) => ({ x, y });
-    for (const vertical of [false, true]) {
-        const p = (x: number, y: number) => vertical ? point(y, x) : point(x, y);
-        const positions = [p(280, 64), p(248, 640), p(760, 853)];
-        const nodes = ["a", "b", "c"].map((id, declarationOrder) => ({
-            id, symbol: icon.ref, definition: icon.definition, label: id,
-            ...positions[declarationOrder]!,
-            width: 80, height: 80, declarationOrder,
-        }));
-        for (const pinned of [false, true]) {
-            const edges = ["a", "b"].map((source, declarationOrder) => ({ id: source, source, target: "c", ...(pinned ? { targetSide: (vertical ? "top" : "left") as "top" | "left" } : {}), operator: "-->" as const, declarationOrder }));
-            const routes = new Map([
-                ["a", { sourcePoint: p(360, 144), bendPoints: [p(600, 144), p(600, 869)], targetPoint: p(760, 869) }],
-                ["b", { sourcePoint: p(328, 720), bendPoints: [p(328, 869)], targetPoint: p(760, 869) }],
-            ]);
-            enforceGlobalEdgeSpacing(nodes, edges, routes, DEFAULT_LAYOUT_CONFIG);
-            assert.notDeepEqual(routes.get("a")!.targetPoint, routes.get("b")!.targetPoint);
-            assert.ok(Math.abs((vertical ? routes.get("a")!.targetPoint.x - routes.get("b")!.targetPoint.x : routes.get("a")!.targetPoint.y - routes.get("b")!.targetPoint.y)) >= DEFAULT_LAYOUT_CONFIG.edgeSpacing);
-            for (const route of routes.values()) {
-                const points = [route.sourcePoint, ...route.bendPoints, route.targetPoint];
-                assert.ok(points.every((point, i) => i === 0 || point.x === points[i - 1]!.x || point.y === points[i - 1]!.y));
-            }
-        }
-    }
-});
-
-test("pinned fan-out keeps separate lanes from a shared source", () => {
-    const icon = resolveSymbol({ namespace: "aws", name: "tgw" });
-    const positions = [{ x: 200, y: 2300 }, { x: 680, y: 1104 }, { x: 1296, y: 3080 }, { x: 2340, y: 3911 }, { x: 1296, y: 3480 }];
-    const nodes = ["hub", "upper", "middle", "lower", "bottom"].map((id, declarationOrder) => ({ id, symbol: icon.ref, definition: icon.definition, label: id, ...positions[declarationOrder]!, width: 80, height: 80, declarationOrder }));
-    const edges = ["upper", "middle", "lower", "bottom"].map((target, declarationOrder) => ({
-        id: target, source: "hub", target, sourceSide: (declarationOrder < 2 ? "top" : "bottom") as "top" | "bottom", operator: "-.-" as const, declarationOrder,
-    }));
-    const point = (x: number, y: number) => ({ x, y });
-    const routes = new Map([
-        ["upper", { sourcePoint: point(240, 2300), bendPoints: [point(240, 1144)], targetPoint: point(680, 1144) }],
-        ["middle", { sourcePoint: point(240, 2300), bendPoints: [point(240, 2260), point(360, 2260), point(360, 2990), point(1296, 2990)], targetPoint: point(1296, 3120) }],
-        ["lower", { sourcePoint: point(240, 2380), bendPoints: [point(240, 3951)], targetPoint: point(2340, 3951) }],
-        ["bottom", { sourcePoint: point(240, 2380), bendPoints: [point(240, 3390), point(1296, 3390)], targetPoint: point(1296, 3520) }],
-    ]);
-    enforceGlobalEdgeSpacing(nodes, edges, routes, DEFAULT_LAYOUT_CONFIG);
-    for (const [a, b] of [["upper", "middle"], ["lower", "bottom"]]) {
-        const first = routes.get(a!)!;
-        const second = routes.get(b!)!;
-        assert.equal(first.sourcePoint.y, second.sourcePoint.y);
-        assert.ok(Math.abs(first.sourcePoint.x - second.sourcePoint.x) >= DEFAULT_LAYOUT_CONFIG.edgeSpacing);
-        for (const route of [first, second]) {
-            const points = [route.sourcePoint, ...route.bendPoints, route.targetPoint];
-            assert.equal(points[0]!.x, points[1]!.x);
-            assert.ok(points.every((point, i) => !i || point.x === points[i - 1]!.x || point.y === points[i - 1]!.y));
-        }
-    }
-});
-
 test("pinned sides retain distinct routed attachment positions in draw.io", () => {
     const icon = resolveSymbol({ namespace: "aws", name: "lambda" });
     const nodes = ["a", "b", "c"].map((id, declarationOrder) => ({
@@ -651,116 +490,8 @@ test("pinned sides retain distinct routed attachment positions in draw.io", () =
         declarationOrder, points: [], targetPoint: { x: 300, y: 220 + declarationOrder * 20 },
     }));
     const xml = renderMxGraphModel(nodes, edges);
-    assert.match(xml, /id="a"[^\n]*entryX=0\.0000;entryY=0\.2500/);
-    assert.match(xml, /id="b"[^\n]*entryX=0\.0000;entryY=0\.5000/);
-});
-
-test("route cleanup removes offset jogs while preserving ports, obstacles, and separate edges", () => {
-    const symbol = resolveSymbol({ namespace: "aws", name: "lambda" });
-    for (const vertical of [false, true]) {
-        const point = (x: number, y: number) => vertical ? { x: y, y: x } : { x, y };
-        const nodes = [
-            { id: "source", symbol: symbol.ref, definition: symbol.definition, label: "Source", ...point(0, 0), width: 80, height: 80, declarationOrder: 0 },
-            { id: "target", symbol: symbol.ref, definition: symbol.definition, label: "Target", ...point(300, 0), width: 80, height: 80, declarationOrder: 1 },
-        ];
-        const edge = { id: "edge", source: "source", target: "target", operator: "-->" as const, declarationOrder: 0 };
-        for (const fixed of [false, true]) {
-            const routes = new Map([[edge.id, { sourcePoint: point(80, 30), bendPoints: [point(180, 30), point(180, 40)], targetPoint: point(300, 40) }]]);
-            const pinned = { ...edge, sourceSide: vertical ? "bottom" as const : "right" as const, targetSide: vertical ? "top" as const : "left" as const };
-            enforceGlobalEdgeSpacing(nodes, [fixed ? pinned : edge], routes, DEFAULT_LAYOUT_CONFIG);
-            assert.equal(routes.get(edge.id)!.bendPoints.length, fixed ? 2 : 0);
-            assert.deepEqual(routes.get(edge.id)!.targetPoint, point(300, fixed ? 40 : 30));
-        }
-        const blocker = { ...nodes[0]!, id: "blocker", ...point(160, 0), width: vertical ? 80 : 40, height: vertical ? 40 : 80 };
-        const detour = [point(120, 30), point(120, -60), point(260, -60), point(260, 40)];
-        const routes = new Map([[edge.id, { sourcePoint: point(80, 30), bendPoints: detour, targetPoint: point(300, 40) }]]);
-        enforceGlobalEdgeSpacing([...nodes, blocker], [edge], routes, DEFAULT_LAYOUT_CONFIG);
-        assert.deepEqual(routes.get(edge.id)!.bendPoints, detour);
-
-        const other = { ...edge, id: "other", declarationOrder: 1 };
-        const shared = new Map([
-            [edge.id, { sourcePoint: point(80, 30), bendPoints: [point(180, 30), point(180, 40)], targetPoint: point(300, 40) }],
-            [other.id, { sourcePoint: point(80, 30), bendPoints: [], targetPoint: point(300, 30) }],
-        ]);
-        enforceGlobalEdgeSpacing(nodes, [edge, other], shared, DEFAULT_LAYOUT_CONFIG);
-        assert.deepEqual(shared.get(edge.id)!.sourcePoint, point(80, 40));
-        assert.deepEqual(shared.get(edge.id)!.bendPoints, []);
-    }
-    const edge = { id: "internal", source: "source", target: "target", operator: "-->" as const, declarationOrder: 0 };
-    const routes = new Map([[edge.id, { sourcePoint: { x: 0, y: 0 }, bendPoints: [{ x: 0, y: 100 }, { x: 100, y: 100 }, { x: 100, y: 110 }, { x: 300, y: 110 }], targetPoint: { x: 300, y: 200 } }]]);
-    enforceGlobalEdgeSpacing([], [edge], routes, DEFAULT_LAYOUT_CONFIG);
-    assert.equal(routes.get(edge.id)!.bendPoints.length, 2);
-});
-
-test("edges clear visible group borders without blocking perpendicular crossings", () => {
-    const group = resolveSymbol({ namespace: "core", name: "group" });
-    const icon = resolveSymbol({ namespace: "aws", name: "lambda" });
-    for (const vertical of [false, true]) {
-        for (const mirrored of [false, true]) {
-            const point = (x: number, y: number) => vertical ? { x: mirrored ? -y : y, y: x } : { x, y: mirrored ? -y : y };
-            const rect = (x: number, y: number, width: number, height: number) => {
-                const a = point(x, y);
-                const b = point(x + width, y + height);
-                return { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), width: Math.abs(b.x - a.x), height: Math.abs(b.y - a.y) };
-            };
-            const container = { id: "group", symbol: group.ref, definition: group.definition, label: "Group", ...rect(100, 100, 300, 300), declarationOrder: 0 };
-            const source = { id: "source", symbol: icon.ref, definition: icon.definition, label: "Source", ...rect(-40, -80, 80, 80), declarationOrder: 1 };
-            const target = { ...source, id: "target", parentId: "group", ...rect(260, 200, 80, 80), declarationOrder: 2 };
-            const edge = { id: "edge", source: "source", target: "target", operator: "-->" as const, declarationOrder: 0 };
-            for (const hidden of [false, true]) {
-                const nodes = [{ ...container, definition: { ...container.definition, layoutOnly: hidden } }, source, target];
-                const routes = new Map([[edge.id, { sourcePoint: point(0, 0), bendPoints: [point(0, 100), point(300, 100)], targetPoint: point(300, 200) }]]);
-                enforceGlobalEdgeSpacing(nodes, [edge], routes, DEFAULT_LAYOUT_CONFIG);
-                assert.deepEqual(routes.get(edge.id)!.bendPoints, [point(0, hidden ? 100 : mirrored ? 140 : 60), point(300, hidden ? 100 : mirrored ? 140 : 60)]);
-                assert.deepEqual(routes.get(edge.id)!.sourcePoint, point(0, 0));
-                assert.deepEqual(routes.get(edge.id)!.targetPoint, point(300, 200));
-                // Straightening and lane spacing must not put the edge back on the border.
-                enforceGlobalEdgeSpacing(nodes, [edge], routes, DEFAULT_LAYOUT_CONFIG);
-                assert.deepEqual(routes.get(edge.id)!.bendPoints, [point(0, hidden ? 100 : mirrored ? 140 : 60), point(300, hidden ? 100 : mirrored ? 140 : 60)]);
-            }
-            const blocker = { ...source, id: "blocker", ...rect(100, -20, 100, 80) };
-            const routes = new Map([[edge.id, { sourcePoint: point(0, 0), bendPoints: [point(0, 100), point(300, 100)], targetPoint: point(300, 200) }]]);
-            enforceGlobalEdgeSpacing([container, source, target, blocker], [edge], routes, DEFAULT_LAYOUT_CONFIG);
-            assert.deepEqual(routes.get(edge.id)!.bendPoints, [point(0, 140), point(300, 140)]);
-
-            const crossing = new Map([[edge.id, { sourcePoint: point(300, 0), bendPoints: [], targetPoint: point(300, 200) }]]);
-            enforceGlobalEdgeSpacing([container, { ...source, ...rect(260, -80, 80, 80) }, target], [edge], crossing, DEFAULT_LAYOUT_CONFIG);
-            assert.deepEqual(crossing.get(edge.id)!.bendPoints, []);
-        }
-    }
-});
-
-test("border cleanup uses narrow lanes and ignores unchanged shared segments", () => {
-    const group = resolveSymbol({ namespace: "core", name: "group" });
-    const nodes = [100, 140].map((y, i) => ({ id: `group${i}`, symbol: group.ref, definition: group.definition, label: "", x: 100, y, width: 300, height: 300, declarationOrder: i }));
-    const edge = { id: "edge", source: "source", target: "target", operator: "-->" as const, declarationOrder: 0 };
-    // The source belongs to both nested groups, so their borders can be crossed.
-    const icon = resolveSymbol({ namespace: "aws", name: "lambda" });
-    const source = { id: "source", symbol: icon.ref, definition: icon.definition, label: "", parentId: "group1", x: 260, y: 220, width: 80, height: 80, declarationOrder: 2 };
-    const other = { ...edge, id: "other", declarationOrder: 1 };
-    const routes = new Map([
-        [edge.id, { sourcePoint: { x: 300, y: 220 }, bendPoints: [{ x: 300, y: 100 }, { x: 0, y: 100 }], targetPoint: { x: 0, y: 0 } }],
-        [other.id, { sourcePoint: { x: 300, y: 220 }, bendPoints: [], targetPoint: { x: 300, y: 180 } }],
-    ]);
-    // An obstacle blocks the outer lane, leaving the 40-unit gap between borders.
-    const blocker = { ...source, id: "blocker", parentId: undefined, x: 100, y: -20, width: 100, height: 80 };
-    const innerBlocker = { ...blocker, id: "innerBlocker", y: 180 };
-    enforceGlobalEdgeSpacing([{ ...nodes[0]!, height: 400 }, { ...nodes[1]!, parentId: "group0" }, source, blocker, innerBlocker], [edge, other], routes, DEFAULT_LAYOUT_CONFIG);
-    assert.deepEqual(routes.get(edge.id)!.bendPoints, [{ x: 300, y: 120 }, { x: 0, y: 120 }]);
-});
-
-test("straightening runs after border clearance moves the final lane", () => {
-    const group = resolveSymbol({ namespace: "core", name: "group" });
-    const icon = resolveSymbol({ namespace: "aws", name: "users" });
-    const sourceGroup = { id: "sourceGroup", symbol: group.ref, definition: group.definition, label: "", x: 1160, y: 555, width: 560, height: 320, declarationOrder: 0 };
-    const targetGroup = { ...sourceGroup, id: "targetGroup", x: 600, y: 840, width: 400, height: 160 };
-    const source = { id: "source", symbol: icon.ref, definition: icon.definition, label: "", parentId: sourceGroup.id, x: 1560, y: 755, width: 80, height: 80, declarationOrder: 1 };
-    const target = { ...source, id: "target", parentId: targetGroup.id, x: 840, y: 880 };
-    const edge = { id: "edge", source: source.id, target: target.id, operator: "-->" as const, declarationOrder: 0 };
-    const routes = new Map([[edge.id, { sourcePoint: { x: 1576, y: 835 }, bendPoints: [{ x: 1576, y: 896 }], targetPoint: { x: 920, y: 896 } }]]);
-    enforceGlobalEdgeSpacing([sourceGroup, targetGroup, source, target], [edge], routes, DEFAULT_LAYOUT_CONFIG);
-    assert.deepEqual(routes.get(edge.id)!.bendPoints, [{ x: 1576, y: 915 }]);
-    assert.deepEqual(routes.get(edge.id)!.targetPoint, { x: 920, y: 915 });
+    assert.match(xml, /id="a"[^\n]*entryX=0\.500000000000;entryY=0\.500000000000;entryDx=-40\.00000000;entryDy=-20\.00000000/);
+    assert.match(xml, /id="b"[^\n]*entryX=0\.500000000000;entryY=0\.500000000000;entryDx=-40\.00000000;entryDy=0\.00000000/);
 });
 
 test("container-scoped direction controls local declaration-ordered layout", async () => {
@@ -917,21 +648,6 @@ test("formatter preserves nested blocks, comments, quotes, multiline, and CRLF",
     const flat = (nodes: typeof before.nodes): string[] => nodes.flatMap((n) => [n.id, ...flat(n.children)]);
     assert.deepEqual(flat(after.nodes), flat(before.nodes));
     assert.deepEqual(after.edges.map((e) => [e.source, e.target, e.label]), before.edges.map((e) => [e.source, e.target, e.label]));
-});
-
-test("explicit edge spacing does not add bends to preserve a preferred lane gap", () => {
-    const config = parseDsl("edge-spacing 40\naws:lambda fn").layout;
-    const edges = [
-        { id: "first", source: "source_a", target: "target_a", operator: "-->" as const, declarationOrder: 0 },
-        { id: "second", source: "source_b", target: "target_b", operator: "-->" as const, declarationOrder: 1 },
-    ];
-    const routes = new Map([
-        ["first", { sourcePoint: { x: 0, y: 0 }, bendPoints: [{ x: 0, y: 50 }, { x: 200, y: 50 }], targetPoint: { x: 200, y: 100 } }],
-        ["second", { sourcePoint: { x: 20, y: 0 }, bendPoints: [{ x: 20, y: 62 }, { x: 180, y: 62 }], targetPoint: { x: 180, y: 100 } }],
-    ]);
-    enforceGlobalEdgeSpacing([], edges, routes, config);
-    assert.equal(routes.get("first")!.bendPoints.length, 2);
-    assert.equal(routes.get("second")!.bendPoints.length, 2);
 });
 
 test("labels decode backslash, quote, and newline escapes in one pass", () => {

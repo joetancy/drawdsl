@@ -1,16 +1,16 @@
 import { expect, test } from "@playwright/test";
 import { readFile } from "node:fs/promises";
-import { compileCandidateDrawDsl } from "../src/layout/router/compiler.js";
+import { compileDrawDsl } from "../src/compiler.js";
 
 const SOURCE = 'core:box a "A"\ncore:box b "B"\nlayer hidden "Hidden" [visible=false] {\n a --- b\n}\na --- b';
 const VIEWER = "window.GraphViewer={processElements(){},createViewerForElement(element,callback){window.__creates=(window.__creates||0)+1;callback({graph:{getModel(){return {getCell(){return {}},beginUpdate(){},endUpdate(){},setVisible(){}}}}});}};";
 
 test.beforeEach(async ({ page }) => {
-    test.skip(process.env.DRAWDSL_CANDIDATE_BUILD !== "1", "Internal candidate build only");
     await page.route("https://viewer.diagrams.net/js/viewer-static.min.js", (route) => route.fulfill({ contentType: "application/javascript", body: VIEWER }));
 });
 
 test("revision A can finish after B without overwriting current preview or export", async ({ page }) => {
+    test.skip(process.env.DRAWDSL_TEST_BUILD !== "1", "Race instrumentation requires the test build");
     await page.addInitScript(() => {
         (window as any).__drawdslRoutingTestCompile = async (source: string, options: unknown, compile: any) => {
             const xml = await compile(source, options);
@@ -32,13 +32,14 @@ test("revision A can finish after B without overwriting current preview or expor
     const path = await (await pending).path(); expect(await readFile(path!, "utf8")).toContain("CURRENT_B");
 });
 
-test("candidate routing retains timing, layer stability and failed-source export rules", async ({ page }) => {
+test("routing retains timing, layer stability and failed-source export rules", async ({ page }) => {
+    test.skip(process.env.DRAWDSL_TEST_BUILD !== "1", "Race instrumentation requires the test build");
     await page.addInitScript(() => {
         (window as any).__candidateCompiles = 0;
         (window as any).__drawdslRoutingTestCompile = (source: string, options: unknown, compile: any) => { (window as any).__candidateCompiles++; return compile(source, options); };
     });
     const wasmRequests: string[] = [];
-    page.on("request", (request) => { if (request.url().includes("libavoid.wasm")) wasmRequests.push(request.url()); });
+    page.on("request", (request) => { if (request.url().includes(".wasm")) wasmRequests.push(request.url()); });
     await page.goto(`./#dsl=${encodeURIComponent(SOURCE)}`);
     await expect(page.locator("#preview-status")).toHaveText("Up to date");
     await page.locator("#help-menu > summary").click();
@@ -57,16 +58,16 @@ test("candidate routing retains timing, layer stability and failed-source export
     expect(before).toContain("<mxfile"); expect(wasmRequests).toEqual([]);
 });
 
-test("candidate browser and internal CLI compiler produce identical XML", async ({ page }) => {
+test("browser and CLI compiler produce identical XML", async ({ page }) => {
     await page.goto(`./#dsl=${encodeURIComponent(SOURCE)}`);
     await expect(page.locator("#preview-status")).toHaveText("Up to date");
     await page.locator("#export-menu > summary").click();
     const pending = page.waitForEvent("download"); await page.locator("#download-drawio").click();
     const path = await (await pending).path();
-    expect(await readFile(path!, "utf8")).toBe(await compileCandidateDrawDsl(SOURCE));
+    expect(await readFile(path!, "utf8")).toBe(await compileDrawDsl(SOURCE));
 });
 
-test("viewer loading failure still permits export of current candidate XML", async ({ page }) => {
+test("viewer loading failure still permits export of current XML", async ({ page }) => {
     await page.unroute("https://viewer.diagrams.net/js/viewer-static.min.js");
     await page.route("https://viewer.diagrams.net/js/viewer-static.min.js", (route) => route.abort());
     await page.goto(`./#dsl=${encodeURIComponent(SOURCE)}`);

@@ -2,19 +2,21 @@ import type { FlatLayoutNode, AstEdge, RoutedEdge } from "../../model.js";
 import { DslError } from "../../model.js";
 import type { LayoutConfig } from "../../config.js";
 import { ROUTED_GEOMETRY_PRECISION } from "../../render/geometry-policy.js";
-import { routeCandidate } from "./index.js";
+import { routeScene } from "./index.js";
 import { createScene } from "./scene.js";
 import { serializedGeometry } from "./serialization.js";
 import { validatePaths } from "./validate.js";
 import type { RoutingOptions } from "./types.js";
 
-/** Internal candidate boundary; normal CLI/browser builds still use routing.ts. */
-export async function routeCandidateDiagram(nodes: readonly FlatLayoutNode[], edges: readonly AstEdge[], config: LayoutConfig, options: RoutingOptions = {}): Promise<RoutedEdge[]> {
-    const outcome = await routeCandidate(nodes, edges, config, options);
+/** Complete validated routing pipeline; failures include source context. */
+export async function routeDiagram(nodes: readonly FlatLayoutNode[], edges: readonly AstEdge[], config: LayoutConfig, options: RoutingOptions = {}): Promise<RoutedEdge[]> {
     const fail = (reason: string, edgeId?: string): never => {
         const edge = edges.find((edge) => edge.id === edgeId);
         throw new DslError(`${edge?.line ? `Line ${edge.line}: ` : ""}Routing ${edgeId ? `edge ${edgeId}: ` : ""}${reason}`, edge?.line);
     };
+    const nodeIds = new Set(nodes.map((node) => node.id));
+    for (const edge of edges) if (!nodeIds.has(edge.source) || !nodeIds.has(edge.target)) return fail("missing routing endpoint", edge.id);
+    const outcome = await routeScene(nodes, edges, config, options);
     if (outcome.kind !== "ok") return fail(`${outcome.kind}: ${outcome.reason}`, outcome.edgeId);
     const scene = createScene(nodes, edges, config);
     const effective = serializedGeometry(scene, outcome.paths, ROUTED_GEOMETRY_PRECISION);
