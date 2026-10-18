@@ -89,6 +89,36 @@ test("parallel flows share nodes but have distinct edge and layer cells", async 
     assert.equal((xml.match(/edge="1"/g) ?? []).length, 2);
 });
 
+test("connection layers independently reuse ports and paths without changing placement", async () => {
+    const nodes = "edge-spacing 16\naws:client a\naws:client b\n";
+    const source = nodes + "R:a --> L:b\n" + Array.from({ length: 24 }, (_, i) => `layer flow${i} [width=2, visible=false] {\nR:a --> L:b\n}`).join("\n");
+    const layout = await layoutDocument(parseDsl(source));
+    const geometry = ({ sourcePoint, targetPoint, points }: RoutedEdge) => ({ sourcePoint, targetPoint, points });
+    assert.equal(layout.edges.length, 25, "aggregate demand exceeds capacity but each layer has one edge");
+    for (const edge of layout.edges) assert.deepEqual(geometry(edge), geometry(layout.edges[0]!));
+    const isolated = await layoutDocument(parseDsl(nodes + "R:a --> L:b"));
+    assert.deepEqual(layout.nodes, isolated.nodes);
+    const xml = await compileDrawDsl(source);
+    assert.equal((xml.match(/edge="1"/g) ?? []).length, 25, "overlapping layer paths survive export validation");
+    assert.equal((xml.match(/visible="0"/g) ?? []).length, 24);
+});
+
+test("same-layer routes remain separate and editing another layer does not move them", async () => {
+    const source = "core:box a\ncore:box b\nlayer first [width=2] {\nR:a --> L:b\nR:a --> L:b\n}\nlayer second [width=2] {\nR:a --> L:b\nR:a --> L:b\n}";
+    const layout = await layoutDocument(parseDsl(source));
+    const first = layout.edges.filter((edge) => edge.layerId === "first");
+    const second = layout.edges.filter((edge) => edge.layerId === "second");
+    assert.notDeepEqual(first[0]!.sourcePoint, first[1]!.sourcePoint);
+    for (let i = 0; i < 2; i++) assert.deepEqual(first[i]!.sourcePoint, second[i]!.sourcePoint);
+    const changed = await layoutDocument(parseDsl(source.replace("layer first [width=2] {", "layer first [width=2] {\nR:a --> L:b")));
+    const stable = changed.edges.filter((edge) => edge.layerId === "second");
+    for (let i = 0; i < 2; i++) {
+        assert.deepEqual(stable[i]!.sourcePoint, second[i]!.sourcePoint);
+        assert.deepEqual(stable[i]!.targetPoint, second[i]!.targetPoint);
+        assert.deepEqual(stable[i]!.points, second[i]!.points);
+    }
+});
+
 test("layer titles use XML escaping rather than HTML label escaping", () => {
     const layers: AstLayer[] = [{ id: "requests", label: 'A & <B> "C"\nD', visible: true, declarationOrder: 0 }];
     const xml = renderMxGraphModel([], [], layers);

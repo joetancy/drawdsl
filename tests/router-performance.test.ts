@@ -5,7 +5,8 @@ import { parseDsl } from "../src/parser.js";
 import { positionDocument } from "../src/layout/placement.js";
 import { routeDiagram, type RoutingStats } from "../src/layout/routing.js";
 
-for (const [resources, workCeiling] of [[25, 5_000], [100, 20_000], [300, 150_000]]) {
+// Shared-container searches and nearby passage candidates use 23,369 units at 100 resources.
+for (const [resources, workCeiling] of [[25, 5_000], [100, 25_000], [300, 150_000]]) {
     test(`retained ${resources}-resource routes remain complete within deterministic acceptance work`, async () => {
         const ast = parseDsl(makeDsl(resources!, 42));
         let stats: RoutingStats | undefined;

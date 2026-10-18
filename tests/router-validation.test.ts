@@ -46,6 +46,16 @@ test("shared spans include opposite traversal and short common source stubs", ()
     assert.ok(categories([path(), second], scene([edge(), edge("other")])).includes("shared-span"));
 });
 
+test("cross-layer overlap is allowed, but geometry and obstacles are still validated", () => {
+    const edges = [edge(), { ...edge("other"), layerId: "flow" }];
+    assert.deepEqual(categories([path(), path("other")], scene(edges)), []);
+    assert.deepEqual(validateAddition(scene(edges), [path()], path("other")), []);
+    assert.ok(categories([path(), path("other")], scene([edges[0]!, { ...edges[1]!, layerId: "connections" }])).includes("shared-span"));
+    assert.ok(categories([path()], scene(edges)).includes("missing"));
+    assert.ok(categories([path(), path("other")], scene(edges, [node("a"), node("b", 400), node("obstacle", 200)])).includes("obstacle"));
+    assert.ok(categories([path(), { ...path("other"), points: [{ x: 80, y: 40 }, { x: 400, y: 41 }] }], scene(edges)).includes("diagonal"));
+});
+
 test("parallel pitch, corner proximity, and marked terminal capacity are enforced", () => {
     assert.ok(categories([path(), path("other", 49)], scene([edge(), edge("other")])).includes("pitch"));
     const marked = { ...edge(), operator: "-->" as const };

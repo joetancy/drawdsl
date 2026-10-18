@@ -95,7 +95,9 @@ Explicit preview choices survive successful source edits and theme changes while
 
 ## Stable layout
 
-DrawDSL positions the full architecture and routes all edges together, including initially hidden edges. A visibility switch does not call the compiler, placement engine, or router.
+DrawDSL positions the full architecture once, then routes each connection layer independently, including initially hidden layers. Each layer has its own attachment slots and routing lanes; other layers do not consume its capacity. Unassigned edges form the independent Connections layer. All layers still avoid the same nodes and containers, and respect explicit endpoint sides and spacing within their own layer.
+
+Different layers may reuse the same ports or overlap when displayed together. Hidden layers are still compiled, so an impossible route within one layer fails with that layer's ID and no partial export. Layers share the total routing work budget. A visibility switch does not call the compiler, placement engine, or router.
 
 The current diagrams.net viewer changes native layer visibility in place. Nodes, edge waypoints, labels, zoom, and pan remain stable during switches. An older viewer without the graph callback can redraw the cached XML without another layout pass.
 

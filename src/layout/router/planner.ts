@@ -8,7 +8,7 @@ import { hitsRect, inflate, segments } from "./geometry.js";
 import { edgeMetrics } from "../../render/edge-metrics.js";
 import { validatePaths } from "./validate.js";
 
-export function initialChoices(scene: Scene): Map<string, SideChoice> {
+export function initialChoices(scene: Scene, allowOverflow = false): Map<string, SideChoice> {
     const choices = new Map<string, SideChoice>(scene.edges.map((edge) => {
         const a = scene.byId.get(edge.source)!; const b = scene.byId.get(edge.target)!;
         const stacked = Math.abs(a.x - b.x) < Math.abs(a.y - b.y) || a.id === b.id;
@@ -26,10 +26,15 @@ export function initialChoices(scene: Scene): Map<string, SideChoice> {
         let key = `${id}:${side}`;
         if (!fixed && !packSide(scene, sideLength(node, side), [...(filled.get(key) ?? []), footprint])) {
             const opposite = side === "right" ? "left" : "right";
-            const alternative = `${id}:${opposite}`;
-            if (packSide(scene, sideLength(node, opposite), [...(filled.get(alternative) ?? []), footprint])) {
-                side = opposite; key = alternative;
+            const remote = scene.byId.get(source ? edge.target : edge.source)!;
+            const verticalSides: ("top" | "bottom")[] = remote.y + remote.height / 2 < node.y + node.height / 2 ? ["top", "bottom"] : ["bottom", "top"];
+            const overflow = allowOverflow ? [...verticalSides].sort((a, b) => (filled.get(`${id}:${a}`)?.length ?? 0) - (filled.get(`${id}:${b}`)?.length ?? 0)) : [];
+            for (const candidate of [opposite, ...overflow] as const) {
+                const alternative = `${id}:${candidate}`;
+                if (!packSide(scene, sideLength(node, candidate), [...(filled.get(alternative) ?? []), footprint])) continue;
+                side = candidate; key = alternative;
                 if (source) choice.source = side; else choice.target = side;
+                break;
             }
         }
         filled.set(key, [...(filled.get(key) ?? []), footprint]);
@@ -120,6 +125,7 @@ export async function planScene(scene: Scene, work: Work): Promise<Outcome> {
     let beam = [initial]; let attempts = 0;
     let best: Extract<Outcome, { kind: "ok" }> | undefined;
     let bestCandidate: Candidate | undefined;
+    let usedCapacityOverflow = false;
     let last: Outcome = { kind: "search-exhausted", reason: "No complete result in bounded joint search", stats: work.stats };
     const neighbors = (candidate: Candidate, failedId?: string, blockers: readonly string[] = []): Candidate[] => {
         const failed = scene.edgeById.get(failedId ?? "");
@@ -141,7 +147,9 @@ export async function planScene(scene: Scene, work: Work): Promise<Outcome> {
     const repairCapacity = async (seeds: readonly Candidate[]): Promise<Candidate[]> => {
         let frontier = [...seeds]; const complete: Candidate[] = []; const seen = new Set(frontier.map(key));
         const compare = (a: Candidate, b: Candidate) => penalty(a) - penalty(b) || demand(a) - demand(b) || key(a).localeCompare(key(b));
-        for (let pass = 0; pass < scene.policy.maxPortRepairPasses && frontier.length; pass++) {
+        // Each step moves one endpoint; unrelated crowded nodes must not share an eight-move ceiling.
+        const crowdedNodes = new Set(seeds.flatMap((candidate) => capacity(candidate).map((conflict) => conflict.nodeId))).size;
+        for (let pass = 0; pass < scene.policy.maxPortRepairPasses * crowdedNodes && frontier.length; pass++) {
             const next: Candidate[] = [];
             for (const candidate of frontier.sort(compare).slice(0, scene.policy.maxCandidatesPerRound)) {
                 const conflict = capacity(candidate)[0];
@@ -172,7 +180,10 @@ export async function planScene(scene: Scene, work: Work): Promise<Outcome> {
         // before spending a search budget on geometrically blocked escapes.
         for (let pass = 0; pass < scene.policy.maxPortRepairPasses; pass++) {
             const allocation = allocatePorts(scene, initial.choices);
-            if (!allocation.ok) break;
+            if (!allocation.ok) {
+                if (allocation.proven) return { kind: "blocked", edgeId: allocation.edgeId, reason: allocation.reason, stats: work.stats };
+                break;
+            }
             const conflicts = accessConflicts(scene, allocation.terminals);
             if (!conflicts.length) break;
             let improved: Map<string, SideChoice> | undefined; let score = conflicts.length;
@@ -195,7 +206,17 @@ export async function planScene(scene: Scene, work: Work): Promise<Outcome> {
             if (!improved) break;
             initial.choices = improved;
         }
-        for (let round = 0; round < scene.policy.maxRepairRounds; round++) {
+        if (capacity(initial).length) {
+            // ponytail: greedy overflow avoids a whole-scene assignment search; bounded repair remains the fallback.
+            const overflow: Candidate = { ...initial, choices: initialChoices(scene, true) };
+            await work.checkpoint(scene.edges.length + scene.nodes.length);
+            if (!capacity(overflow).length) {
+                attempts++; work.stats.rerouteAttempts++; work.stats.repairRounds = 1;
+                const outcome = await planAllocated(scene, overflow.choices, work, overflow.order, overflow.reverse, overflow.slotVariant, true);
+                if (outcome.kind === "ok") { best = outcome; bestCandidate = overflow; usedCapacityOverflow = true; }
+            }
+        }
+        for (let round = 0; !best && round < scene.policy.maxRepairRounds; round++) {
             work.stats.repairRounds = round + 1;
             const next: Candidate[] = [];
             beam.sort((a, b) => penalty(a) - penalty(b) || pressure(a) - pressure(b) || demand(a) - demand(b) || a.rank - b.rank || key(a).localeCompare(key(b)));
@@ -205,7 +226,7 @@ export async function planScene(scene: Scene, work: Work): Promise<Outcome> {
                 visited.add(key(candidate)); attempts++; work.stats.rerouteAttempts++;
                 const outcome = await planAllocated(scene, candidate.choices, work, candidate.order, candidate.reverse, candidate.slotVariant, true);
                 if (outcome.kind === "ok") {
-                    if (!best || better(solutionScore(scene, outcome.paths), solutionScore(scene, best.paths))) { best = outcome; bestCandidate = candidate; }
+                    best = outcome; bestCandidate = candidate;
                     break;
                 }
                 last = outcome;
@@ -239,7 +260,7 @@ export async function planScene(scene: Scene, work: Work): Promise<Outcome> {
     if (best) {
         work.stats.verticalFallbacks = best.paths.flatMap((path) => {
             const edge = scene.edgeById.get(path.edgeId)!;
-            return (!edge.sourceSide && vertical(path.sourceSide)) || (!edge.targetSide && vertical(path.targetSide)) ? [{ edgeId: edge.id, reason: `Horizontal alternatives searched within ${Math.min(3, scene.policy.maxRepairRounds)} repair rounds; ${attempts} complete-set alternatives considered` }] : [];
+            return (!edge.sourceSide && vertical(path.sourceSide)) || (!edge.targetSide && vertical(path.targetSide)) ? [{ edgeId: edge.id, reason: usedCapacityOverflow ? "Horizontal alternatives checked by capacity allocator; overflow automatically spread across top/bottom" : `Horizontal alternatives searched within ${Math.min(3, scene.policy.maxRepairRounds)} repair rounds; ${attempts} complete-set alternatives considered` }] : [];
         });
         return { ...best, stats: work.stats };
     }

@@ -1,6 +1,6 @@
 import { containerStrokeWidth } from "../../render/node-metrics.js";
 import type { AstEdge, NodeSide, Point } from "../../model.js";
-import { isContainer, isRenderable } from "../../model.js";
+import { CONNECTIONS_LAYER_ID, isContainer, isRenderable } from "../../model.js";
 import { DEFAULT_EDGE_WIDTH, edgeMetrics } from "../../render/edge-metrics.js";
 import { distance, EPS, hitsRect, inflate, intersection, near, onSegment, overlap, samePoint, segmentBounds, segmentDistance, segments, simplify, SpatialIndex } from "./geometry.js";
 import type { CompletePath, Diagnostic, Endpoint, Rect, Scene, Segment } from "./types.js";
@@ -106,7 +106,7 @@ function validate(scene: Scene, input: readonly CompletePath[], complete = true,
     const crossings: { point: Point; a: Segment; b: Segment; pitch: number }[] = [];
     const endpoints = valid.flatMap((item) => item.endpoints);
     const endpointGroups = new Map<string, Endpoint[]>();
-    for (const endpoint of endpoints) { const key = `${endpoint.nodeId}:${endpoint.side}`; const group = endpointGroups.get(key) ?? []; group.push(endpoint); endpointGroups.set(key, group); }
+    for (const endpoint of endpoints) { const key = JSON.stringify([scene.edgeById.get(endpoint.edgeId)!.layerId ?? CONNECTIONS_LAYER_ID, endpoint.nodeId, endpoint.side]); const group = endpointGroups.get(key) ?? []; group.push(endpoint); endpointGroups.set(key, group); }
     for (const group of endpointGroups.values()) {
         group.sort((a, b) => (a.side === "left" || a.side === "right" ? a.point.y - b.point.y : a.point.x - b.point.x) || a.edgeId.localeCompare(b.edgeId));
         for (let i = 1; i < group.length; i++) {
@@ -128,6 +128,7 @@ function validate(scene: Scene, input: readonly CompletePath[], complete = true,
     });
     for (let i = 0; i < valid.length; i++) for (const j of [...interacting.get(i)!].sort((a, b) => a - b)) {
         const a = valid[i]!; const b = valid[j]!;
+        if ((a.edge.layerId ?? CONNECTIONS_LAYER_ID) !== (b.edge.layerId ?? CONNECTIONS_LAYER_ID)) continue;
         const pitch = requiredPitch(scene, a.edge, b.edge);
         if (focus && !focus.has(a.edge.id) && !focus.has(b.edge.id)) {
             for (const s of a.segments) for (const t of b.segments) { const point = intersection(s, t); if (point) crossings.push({ point, a: s, b: t, pitch }); }

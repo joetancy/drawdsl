@@ -340,6 +340,7 @@ function showPreview(xml: string): void {
 }
 
 async function render(): Promise<void> {
+    clearTimeout(debounce);
     routingController?.abort();
     const controller = new AbortController();
     routingController = controller;

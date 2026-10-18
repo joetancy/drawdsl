@@ -7,7 +7,7 @@ import { positionDocument } from "../src/layout/placement.js";
 import { routeScene, routeSingleEdge } from "../src/layout/router/index.js";
 import { createScene } from "../src/layout/router/scene.js";
 import { initialChoices, planAllocated, planScene } from "../src/layout/router/planner.js";
-import { portCapacityConflicts } from "../src/layout/router/ports.js";
+import { allocatePorts, portCapacityConflicts, vertical } from "../src/layout/router/ports.js";
 import { Work } from "../src/layout/router/search.js";
 import { emptyStats, ROUTING_POLICY } from "../src/layout/router/types.js";
 import { validatePaths } from "../src/layout/router/validate.js";
@@ -103,7 +103,7 @@ for (const name of ["explicit-sides", "narrow-passage"]) {
     });
 }
 
-test("five marked AWS endpoints with hidden flows use measured side capacity and one vertical fallback", async () => {
+test("five marked AWS endpoints in separate flows do not compete for horizontal capacity", async () => {
     const source = await readFile(new URL("fixtures/routing/regressions/automatic-capacity.drawdsl", import.meta.url), "utf8");
     const ast = parseDsl(source); const nodes = positionDocument(ast);
     const scene = createScene(nodes, ast.edges, ast.layout); const before = structuredClone(nodes);
@@ -112,8 +112,8 @@ test("five marked AWS endpoints with hidden flows use measured side capacity and
     assert.equal(result.kind, "ok", result.kind === "ok" ? "" : result.reason);
     if (result.kind !== "ok") return;
     assert.equal(result.paths.length, 5);
-    assert.equal(solutionScore(scene, result.paths)[0], 1, "keep the four endpoints that fit on left/right horizontal");
-    assert.equal(result.stats.verticalFallbacks.length, 1);
+    assert.equal(solutionScore(scene, result.paths)[0], 0, "each independent layer fits on left/right");
+    assert.equal(result.stats.verticalFallbacks.length, 0);
     assert.deepEqual(validatePaths(scene, result.paths), []);
     assert.deepEqual(nodes, before);
     for (const layer of ast.layers) layer.visible = !layer.visible;
@@ -142,4 +142,88 @@ test("capacity repair never changes fixed sides or weakens marker spacing", asyn
     assert.equal(result.kind, "blocked");
     if (result.kind === "blocked") assert.match(result.reason, /hub:right.*5 incident endpoints/);
     assert.ok(!("paths" in result));
+});
+
+test("automatic overflow balances top/bottom while preserving explicitly pinned endpoints", () => {
+    const ast = parseDsl(["core:box hub", ...Array.from({ length: 11 }, (_, i) => `core:box n${i}`),
+        "n0 <--> T:hub", "L:n1 <--> R:hub", ...Array.from({ length: 9 }, (_, i) => `n${i + 2} <--> hub`)].join("\n"));
+    const scene = createScene(positionDocument(ast), ast.edges, ast.layout);
+    const choices = initialChoices(scene, true);
+    assert.equal(choices.get(ast.edges[0]!.id)!.target, "top");
+    assert.deepEqual(choices.get(ast.edges[1]!.id), { source: "left", target: "right" });
+    const sides = ast.edges.map((edge) => choices.get(edge.id)!.target);
+    assert.equal(sides.filter(vertical).length, 5, "six hub endpoints still use left/right");
+    assert.ok(Math.abs(sides.filter((side) => side === "top").length - sides.filter((side) => side === "bottom").length) <= 1);
+    assert.deepEqual(portCapacityConflicts(scene, choices), []);
+    assert.equal(allocatePorts(scene, choices).ok, true);
+    assert.equal(ast.edges.at(-1)!.targetSide, undefined, "automatic choices do not rewrite the DSL");
+});
+
+test("automatic overflow counts both self-loop endpoints", () => {
+    const ast = parseDsl(["core:box hub", ...Array(6).fill("hub <--> hub")].join("\n"));
+    const scene = createScene(positionDocument(ast), ast.edges, ast.layout);
+    const choices = initialChoices(scene, true);
+    const sides = [...choices.values()].flatMap((choice) => [choice.source, choice.target]);
+    for (const side of ["left", "right", "top", "bottom"]) assert.equal(sides.filter((value) => value === side).length, 3);
+    assert.deepEqual(portCapacityConflicts(scene, choices), []);
+    assert.equal(allocatePorts(scene, choices).ok, true);
+});
+
+test("impossible all-side capacity names every overloaded service before searching", async () => {
+    const ast = parseDsl(["edge-spacing 16", "aws:client client", "aws:tgw gen_tgw", "aws:cloudfront rental_domain",
+        "layer hidden [width=2, visible=false] {",
+        ...Array(11).fill("client --- client"), ...Array(12).fill("gen_tgw --- gen_tgw"), ...Array(10).fill("rental_domain --- rental_domain"), "}"].join("\n"));
+    const nodes = positionDocument(ast);
+    const result = await routeScene(nodes, ast.edges, ast.layout);
+    assert.equal(result.kind, "blocked");
+    if (result.kind !== "blocked") return;
+    for (const [id, count] of [["client", 22], ["gen_tgw", 24], ["rental_domain", 20]]) assert.ok(result.reason.includes(`${id}: ${count} incident endpoints exceed capacity of at most 16`), result.reason);
+    assert.match(result.reason, /within this routing layer consume ports/);
+    assert.ok(result.edgeId && ast.edges.some((edge) => edge.id === result.edgeId && edge.line));
+    assert.equal(result.stats.searchExpansions, 0);
+    assert.equal(result.stats.rerouteAttempts, 0);
+    assert.equal(result.stats.work, 0);
+});
+
+test("all-side capacity accepts exact fits and rejects only proven overflow", () => {
+    for (const count of [16, 17]) {
+        const ast = parseDsl(["edge-spacing 16", "aws:client hub", "aws:client peer", ...Array(count).fill("hub --- peer")].join("\n"));
+        const scene = createScene(positionDocument(ast), ast.edges, ast.layout);
+        const allocation = allocatePorts(scene, initialChoices(scene, true));
+        assert.equal(allocation.ok, count === 16);
+        if (!allocation.ok) assert.equal(allocation.proven, true);
+    }
+});
+
+test("mixed arrowhead footprints can exhaust the perimeter even below the slot-count bound", async () => {
+    const ast = parseDsl(["edge-spacing 10", "aws:client client", "aws:client peer",
+        ...Array(9).fill("peer --> client"), ...Array(13).fill("client --- peer")].join("\n"));
+    const nodes = positionDocument(ast);
+    const result = await routeScene(nodes, ast.edges, ast.layout);
+    assert.equal(result.kind, "blocked");
+    if (result.kind === "blocked") assert.match(result.reason, /client: 22 incident endpoints exceed marker\/clearance capacity/);
+    assert.equal(result.stats.searchExpansions, 0);
+});
+
+test("capacity repair handles more than eight independently crowded services", async () => {
+    const source = ["edge-spacing 24", "node-spacing 160", ...Array.from({ length: 9 }, (_, group) => [
+        `core:layout g${group} {`,
+        `aws:lambda hub${group}`,
+        ...Array.from({ length: 5 }, (_, i) => `aws:lambda n${group}_${i}`),
+        "}",
+        `layer flow${group} [width=2, visible=false] {`,
+        ...Array.from({ length: 5 }, (_, i) => `n${group}_${i} --> hub${group}`),
+        "}",
+    ].join("\n"))].join("\n");
+    const ast = parseDsl(source); const nodes = positionDocument(ast);
+    const scene = createScene(nodes, ast.edges, ast.layout);
+    assert.equal(new Set(portCapacityConflicts(scene, initialChoices(scene)).map((conflict) => conflict.nodeId)).size, 9);
+    const result = await routeScene(nodes, ast.edges, ast.layout);
+    assert.equal(result.kind, "ok", result.kind === "ok" ? "" : result.reason);
+    if (result.kind !== "ok") return;
+    assert.equal(result.paths.length, 45);
+    assert.equal(result.stats.repairRounds, 1, "automatic overflow bypasses whole-scene capacity repair");
+    assert.ok(result.stats.work < 50_000, `Overflow routing used ${result.stats.work} work units`);
+    assert.deepEqual(validatePaths(scene, result.paths), []);
+    assert.equal(solutionScore(scene, result.paths)[0], 9);
 });

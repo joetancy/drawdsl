@@ -5,6 +5,7 @@ import { DslError } from "../src/model.js";
 import { parseDsl } from "../src/parser.js";
 import { positionDocument } from "../src/layout/placement.js";
 import { routeDiagram } from "../src/layout/routing.js";
+import { routeScene } from "../src/layout/router/index.js";
 import { createScene } from "../src/layout/router/scene.js";
 import { validatePaths } from "../src/layout/router/validate.js";
 
@@ -27,4 +28,15 @@ test("explicit edge-spacing is an enforced minimum for the sole production route
     const positions = edges.map((edge) => edge.sourcePoint!.y).sort((a, b) => a - b);
     assert.ok(positions.slice(1).every((value, i) => value - positions[i]! >= 30));
     assert.deepEqual(validatePaths(createScene(nodes, ast.edges, ast.layout), edges.map((edge) => ({ edgeId: edge.id, sourceSide: "right", targetSide: "left", points: [edge.sourcePoint!, ...edge.points, edge.targetPoint!] }))), []);
+});
+
+test("a failed layer never publishes partial success from earlier layers", async () => {
+    const ast = parseDsl("core:box a\ncore:box b\nlayer good {\na --> b\n}\nlayer bad {\n" + Array(5).fill("a --> R:b").join("\n") + "\n}");
+    const nodes = positionDocument(ast); let reports = 0;
+    const outcome = await routeScene(nodes, ast.edges, ast.layout, { onStats() { reports++; } });
+    assert.equal(outcome.kind, "blocked");
+    assert.ok(!("paths" in outcome));
+    assert.match(outcome.reason, /Layer bad:/);
+    assert.equal(reports, 1);
+    await assert.rejects(routeDiagram(nodes, ast.edges, ast.layout), (error: unknown) => error instanceof DslError && !!error.line && /Layer bad:/.test(error.message));
 });

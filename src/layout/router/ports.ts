@@ -91,6 +91,28 @@ export function portCapacityConflicts(scene: Scene, choices: ReadonlyMap<string,
 /** All incident endpoints, including loops, share one side-capacity calculation. */
 export function allocatePorts(scene: Scene, choices: ReadonlyMap<string, SideChoice>, reverseOrder = false, slotVariant = 0): Allocation {
     const groups = groupPorts(scene, choices);
+    const incident = new Map<string, PortDemand[]>();
+    for (const group of groups.values()) {
+        const first = group[0]!; const id = first.source ? first.edge.source : first.edge.target;
+        incident.set(id, [...(incident.get(id) ?? []), ...group]);
+    }
+    const impossible: string[] = []; let impossibleEdgeId: string | undefined;
+    for (const [id, endpoints] of incident) {
+        const node = scene.byId.get(id)!;
+        // An optimistic bound: pretend every endpoint has the smallest footprint.
+        // If even these slots cannot fit, no side assignment can fix the node.
+        const footprint = Math.min(...endpoints.map((entry) => entry.footprint));
+        const pitch = Math.max(scene.config.edgeSpacing, footprint + scene.policy.minVisibleGap);
+        const slots = (length: number) => Math.max(0, 1 + Math.floor((length - 2 * scene.policy.cornerClearance - footprint + scene.policy.epsilon) / pitch));
+        const capacity = 2 * slots(node.width) + 2 * slots(node.height);
+        const demand = endpoints.reduce((sum, entry) => sum + entry.footprint + scene.policy.minVisibleGap, 0);
+        const available = 2 * Math.max(0, node.width - 2 * scene.policy.cornerClearance + scene.policy.minVisibleGap) + 2 * Math.max(0, node.height - 2 * scene.policy.cornerClearance + scene.policy.minVisibleGap);
+        if (endpoints.length <= capacity && demand <= available + 4 * scene.policy.epsilon) continue;
+        impossibleEdgeId ??= endpoints[0]!.edge.id;
+        const limit = endpoints.length > capacity ? `capacity of at most ${capacity}` : "marker/clearance capacity";
+        impossible.push(`${id}: ${endpoints.length} incident endpoints exceed ${limit} across all four sides (${node.width}x${node.height}, edge-spacing ${scene.config.edgeSpacing})`);
+    }
+    if (impossible.length) return { ok: false, edgeId: impossibleEdgeId!, proven: true, reason: `${impossible.join("; ")}. All connections within this routing layer consume ports. Reduce incident edges, move flows to separate layers, or use larger nodes.` };
     const assigned = new Map<string, Endpoint[]>();
     const pending = new Map<string, Endpoint[]>();
     for (const [key, group] of [...groups].sort(([a], [b]) => a.localeCompare(b))) {

@@ -7,7 +7,7 @@ import { createScene } from "../src/layout/router/scene.js";
 import { packSide, singleEdgeTerminals } from "../src/layout/router/ports.js";
 import { routeSingle } from "../src/layout/router/single.js";
 import { Work } from "../src/layout/router/search.js";
-import { emptyStats, type Scene } from "../src/layout/router/types.js";
+import { emptyStats, ROUTING_POLICY, type Scene } from "../src/layout/router/types.js";
 import { validatePaths } from "../src/layout/router/validate.js";
 
 const definition = parseDsl("core:box a").nodes[0]!.definition;
@@ -69,6 +69,48 @@ test("direct short routes do not acquire terminal-stub backtracking", async () =
     assert.ok(path); assert.equal(path.points.length, 2);
 });
 
+test("nearby offset endpoints do not detour around a distant node", async () => {
+    const e = edge("right", "left");
+    const scene = makeScene([box("a", 0, 0), box("b", 300, 20), box("distant", 600, 5000)], e);
+    const path = await routeSingle(scene, e, new Work(scene, emptyStats()));
+    assert.ok(path);
+    assert.ok(path.points.every((p) => p.y >= 40 && p.y <= 60), JSON.stringify(path.points));
+    assert.deepEqual(validatePaths(scene, [path]), []);
+});
+
+test("a horizontal source can reach a pinned bottom port without an expensive grid search", async () => {
+    const group = parseDsl("core:group g {\n}").nodes[0]!;
+    const nodes = [
+        { ...box("g", 1353.5, 5332), symbol: group.symbol, definition: group.definition, width: 320, height: 160 },
+        { ...box("b", 1433.5, 5372), width: 160, parentId: "g" },
+        { ...box("a", 2309.5, 5374), width: 78, height: 76 },
+        box("obstacle", 1753.5, 5372),
+    ];
+    const before = structuredClone(nodes); const e = edge("left", "bottom");
+    const scene = createScene(nodes, [e], { ...DEFAULT_LAYOUT_CONFIG, edgeSpacing: 16 }, { ...ROUTING_POLICY, maxSearchExpansions: 1 });
+    const stats = emptyStats(); const path = await routeSingle(scene, e, new Work(scene, stats));
+    assert.ok(path);
+    assert.equal(path.sourceSide, "left"); assert.equal(path.targetSide, "bottom");
+    assert.deepEqual(validatePaths(scene, [path]), []);
+    assert.equal(stats.searchExpansions, 0, "the short validated corridor should bypass A*");
+    assert.deepEqual(nodes, before);
+});
+
+for (const blocked of [false, true]) test(`shared ancestor routing ${blocked ? "leaves only when blocked" : "stays inside despite a shorter outside path"}`, async () => {
+    const group = parseDsl("core:group g {\n}").nodes[0]!;
+    const container: FlatLayoutNode = { ...box("g", 0, 0), symbol: group.symbol, definition: group.definition, width: 800, height: 600 };
+    const nodes = [container,
+        { ...box("left", 40, 40), symbol: group.symbol, definition: group.definition, width: 180, height: 180, parentId: "g" },
+        { ...box("right", 580, 40), symbol: group.symbol, definition: group.definition, width: 180, height: 180, parentId: "g" },
+        { ...box("a", 80, 80), parentId: "left" }, { ...box("b", 620, 80), parentId: "right" },
+        { ...box("wall", 330, 0), width: 100, height: blocked ? 600 : 400, parentId: "g" }];
+    const e = edge("right", "left"); const scene = makeScene(nodes, e);
+    const path = await routeSingle(scene, e, new Work(scene, emptyStats()));
+    assert.ok(path);
+    assert.equal(path.points.every((p) => p.x >= 0 && p.x <= 800 && p.y >= 0 && p.y <= 600), !blocked, JSON.stringify(path.points));
+    assert.deepEqual(validatePaths(scene, [path]), []);
+});
+
 test("configured endpoint clearance controls distance to a bend independently of obstacle clearance", async () => {
     const e = edge("right", "right");
     const scene = createScene([box("a", 0, 0), box("b", 0, 300)], [e], { ...DEFAULT_LAYOUT_CONFIG, edgeEndpointClearance: 60 });
@@ -98,5 +140,7 @@ test("dynamic packing uses stroke capacity and larger marked footprints", () => 
 test("blocked explicit terminal access fails without guessed fallback geometry", async () => {
     const e = edge("right", "left"); const scene = makeScene([box("a", 0, 0), box("b", 500, 0), box("blocker", 90, 0)], e);
     assert.equal(referenceFeasible(scene, e, "right", "left"), false);
-    assert.equal(await routeSingle(scene, e, new Work(scene, emptyStats())), undefined);
+    const stats = emptyStats();
+    assert.equal(await routeSingle(scene, e, new Work(scene, stats)), undefined);
+    assert.equal(stats.searchExpansions, 0, "a blocked mandatory access run must fail before searching");
 });

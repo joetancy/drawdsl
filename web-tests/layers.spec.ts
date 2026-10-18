@@ -163,9 +163,11 @@ test("layer controls work with the keyboard at a narrow viewport", async ({ page
     await setup(page);
     const request = page.getByRole("checkbox", { name: "Request flow", exact: true });
     await request.focus();
-    await page.keyboard.press("Space");
+    // Hold past the editor debounce: a duplicate compile must not replace the focused checkbox.
+    await page.keyboard.press("Space", { delay: 200 });
     await expect(request).not.toBeChecked();
     await expect(request).toBeFocused();
+    expect(await creates(page)).toBe(1);
     await expect(page.getByRole("button", { name: "Reset layers", exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });

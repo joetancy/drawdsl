@@ -7,7 +7,7 @@ import type { LaneReservations } from "./lanes.js";
 import type { Work } from "./search.js";
 import type { CompletePath, Endpoint, Scene } from "./types.js";
 
-/** Allocate an outside passage, retaining independent local terminal/stem lanes. */
+/** Try nearby passages before whole-diagram outside tracks, with independent stem lanes. */
 export async function routeOuter(scene: Scene, edge: AstEdge, source: Endpoint, target: Endpoint, work: Work, reservations: LaneReservations): Promise<CompletePath | undefined> {
     if (vertical(source.side) || vertical(target.side)) return undefined;
     const sourceParent = scene.byId.get(edge.source)?.parentId;
@@ -18,7 +18,8 @@ export async function routeOuter(scene: Scene, edge: AstEdge, source: Endpoint, 
     work.stats.graphExpansions++;
     const pitch = Math.max(scene.config.edgeSpacing, ...scene.edges.map((other) => requiredPitch(scene, edge, other)));
     const margin = Math.max(2 * scene.policy.terminalRun, scene.policy.obstacleClearance + (edge.width ?? 1) / 2 + pitch);
-    const levels = Array.from({ length: Math.min(scene.policy.maxOuterTracks, reservations.paths().length + 2) }, (_, i) => [scene.bounds.y - margin - i * pitch, scene.bounds.y + scene.bounds.height + margin + i * pitch]).flat().sort((a, b) => Math.abs(source.point.y - a) + Math.abs(target.point.y - a) - Math.abs(source.point.y - b) - Math.abs(target.point.y - b) || a - b);
+    const localLevels = [...new Set([source.point.y, target.point.y, ...graph.ys.filter((y) => y >= Math.min(source.point.y, target.point.y) - margin && y <= Math.max(source.point.y, target.point.y) + margin)])];
+    const levels = [...localLevels, ...Array.from({ length: Math.min(scene.policy.maxOuterTracks, reservations.paths().length + 2) }, (_, i) => [scene.bounds.y - margin - i * pitch, scene.bounds.y + scene.bounds.height + margin + i * pitch]).flat()].sort((a, b) => Math.abs(source.point.y - a) + Math.abs(target.point.y - a) - Math.abs(source.point.y - b) - Math.abs(target.point.y - b) || a - b);
     const sourceXs = [0, 1, 2].map((i) => start.x + (source.side === "right" ? 1 : -1) * i * pitch);
     const targetXs = [0, 1, 2].map((i) => end.x + (target.side === "right" ? 1 : -1) * i * pitch);
     const stemCache = new Map<string, boolean>();
@@ -27,7 +28,7 @@ export async function routeOuter(scene: Scene, edge: AstEdge, source: Endpoint, 
         return graph.clearAccess(part, terminal.nodeId) && graph.turnAllowed(part.b);
     };
     const stemClear = (terminal: Endpoint, x: number, y: number) => {
-        const base = y < scene.bounds.y ? scene.bounds.y - margin : scene.bounds.y + scene.bounds.height + margin;
+        const base = y < scene.bounds.y ? scene.bounds.y - margin : y > scene.bounds.y + scene.bounds.height ? scene.bounds.y + scene.bounds.height + margin : y;
         const key = `${terminal.source}:${x}:${base}`;
         let value = stemCache.get(key);
         if (value === undefined) {
