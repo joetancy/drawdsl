@@ -1,0 +1,48 @@
+# Routing benchmarks
+
+Baseline source: `ce2ece060109c03d30ed59d567ddcc7a6d355f53`. Production remains the baseline router pending all cutover gates.
+
+## Reference machine
+
+- Node: v24.22.0; platform: linux-x64.
+- CPU: Intel(R) Core(TM) i5-8365U CPU @ 1.60GHz; 8 logical CPUs; RAM: 7.5 GiB.
+- Machine is the current development host. Timing acceptance must use this host without competing benchmark jobs.
+- Seed 42; two warm-ups; 30 measured runs per size/mode; nearest-rank p95. Raw data: `tests/fixtures/routing/baseline/benchmarks.json`.
+- First WASM initialization: 16.95 ms, measured separately from routing. First routing calls are also retained in raw data.
+
+## Legacy measurements
+
+| Resources | Nodes | Edges | Max degree | Obstacle views | Mode | Parse median | Place median | Route median | Route p95 | Render median |
+| ---: | ---: | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| 25 | 28 | 30 | 4 | 6 | beautiful | 0.2 | 0.07 | 10.23 | 14.57 | 0.45 |
+| 25 | 28 | 30 | 4 | 6 | fast | 0.15 | 0.03 | 7.23 | 10.21 | 0.39 |
+| 100 | 110 | 124 | 4 | 33 | beautiful | 0.51 | 0.07 | 105.88 | 117.48 | 1.46 |
+| 100 | 110 | 124 | 4 | 33 | fast | 0.37 | 0.07 | 37.27 | 38.26 | 1.39 |
+| 300 | 330 | 374 | 5 | 122 | beautiful | 1.17 | 0.28 | 4583.12 | 4692.55 | 4.84 |
+| 300 | 330 | 374 | 5 | 122 | fast | 1.16 | 0.18 | 169.95 | 171.39 | 4.6 |
+
+All timings are milliseconds. These are observations of legacy output, not valid-contract performance. The full independent contract validator is added in M1. Legacy self-loops have no explicit endpoints or bendpoints; fixed-midpoint side pins and overlapping terminal stubs are known defects. Raw adapter routes, cleaned routes, and separate node snapshots are stored per fixture. Actual native-viewer paths and screenshots are captured for facing, stacked, repeated, nested, hidden-flow, and self-loops. No candidate speedup is claimed.
+
+## Candidate release gates
+
+| Resources | Repeated-routing p95 target |
+| ---: | ---: |
+| 25 | 100 ms |
+| 100 | 250 ms |
+| 300 | 1,000 ms |
+
+Targets apply only to complete validated route sets on the reference machine. Every performance report must include validity counts, graph vertices/arcs, search expansions, repair attempts, validation time, failures, deterministic limits, and peak memory where available. A failed or invalid route is not an equivalent fast result. The candidate has not been measured yet; these gates have not passed.
+
+Dense fan, repeated-edge, narrow-passage, nested-container, and actual-diagram fixtures supplement the retained size fixtures. Initial limits are four repair rounds and two refinement passes. Search expansion and total-work limits remain to be fixed by M6 measurements. No defaults or targets have changed in M0. The candidate policy uses 10/8/12/12/40/8 units as specified in the routing contract; production retains its existing values until M7.
+
+## Reproduction
+
+Use Node 24. `npm run bench` measures both legacy modes on every retained size with 30 runs by default. `ROUTING_BENCH_RUNS` may reduce samples for development, but p95 reports require at least 30. `node --import tsx scripts/capture-routing-baseline.ts` captures raw and cleaned routes. `DRAWDSL_CAPTURE_BASELINE=1 npx playwright test web-tests/routing-baseline.spec.ts` captures actual rendered coordinates after showing hidden layers. Browser binaries and shared libraries must be available; the viewer requires network access.
+
+The system dependency installer required a sudo password on this host. Chromium was run with libnspr4 and libnss3 extracted under `/tmp/drawdsl-browser-libs`; no system package was changed.
+
+## M0 implementation report
+
+Added the measurable contract, twenty DSL fixtures plus fixed-geometry descriptions, independent placement snapshots, raw and cleaned snapshots in both modes, six actual-viewer coordinate captures and screenshots, a direct candidate-router test harness, and reproducible capture/benchmark scripts. Production behavior is unchanged. All 111 unit/integration tests passed on Node 24; type checking and lint passed; production build passed; actual-viewer baseline capture passed (one browser test, six diagrams). Both modes were measured at every retained size with 30 samples.
+
+Next: M1 adds read-only scene construction, a shared internal policy, independent full-set geometry validation, marker metrics, and effective-serialization validation. Baseline routes will then be classified against that validator. No runtime improvement is claimed and no release performance target has passed.

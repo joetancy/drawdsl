@@ -1,0 +1,114 @@
+{
+  "raw": [
+    {
+      "id": "edge:1:a:b",
+      "source": "a",
+      "target": "b",
+      "operator": "---",
+      "layerId": "connections",
+      "declarationOrder": 4,
+      "line": 8,
+      "points": [],
+      "sourcePoint": {
+        "x": 120,
+        "y": 68
+      },
+      "targetPoint": {
+        "x": 260,
+        "y": 68
+      }
+    },
+    {
+      "id": "edge:2:a:b",
+      "source": "a",
+      "target": "b",
+      "operator": "---",
+      "layerId": "connections",
+      "declarationOrder": 5,
+      "line": 9,
+      "points": [],
+      "sourcePoint": {
+        "x": 120,
+        "y": 88
+      },
+      "targetPoint": {
+        "x": 260,
+        "y": 88
+      }
+    },
+    {
+      "id": "edge:3:a:b",
+      "source": "a",
+      "target": "b",
+      "operator": "---",
+      "layerId": "connections",
+      "declarationOrder": 6,
+      "line": 10,
+      "points": [],
+      "sourcePoint": {
+        "x": 120,
+        "y": 108
+      },
+      "targetPoint": {
+        "x": 260,
+        "y": 108
+      }
+    }
+  ],
+  "cleaned": [
+    {
+      "id": "edge:1:a:b",
+      "source": "a",
+      "target": "b",
+      "operator": "---",
+      "layerId": "connections",
+      "declarationOrder": 4,
+      "line": 8,
+      "points": [],
+      "sourcePoint": {
+        "x": 120,
+        "y": 68
+      },
+      "targetPoint": {
+        "x": 260,
+        "y": 68
+      }
+    },
+    {
+      "id": "edge:2:a:b",
+      "source": "a",
+      "target": "b",
+      "operator": "---",
+      "layerId": "connections",
+      "declarationOrder": 5,
+      "line": 9,
+      "points": [],
+      "sourcePoint": {
+        "x": 120,
+        "y": 88
+      },
+      "targetPoint": {
+        "x": 260,
+        "y": 88
+      }
+    },
+    {
+      "id": "edge:3:a:b",
+      "source": "a",
+      "target": "b",
+      "operator": "---",
+      "layerId": "connections",
+      "declarationOrder": 6,
+      "line": 10,
+      "points": [],
+      "sourcePoint": {
+        "x": 120,
+        "y": 108
+      },
+      "targetPoint": {
+        "x": 260,
+        "y": 108
+      }
+    }
+  ]
+}

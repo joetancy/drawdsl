@@ -1,0 +1,46 @@
+{
+  "raw": [
+    {
+      "id": "edge:1:a:a",
+      "source": "a",
+      "target": "a",
+      "operator": "---",
+      "layerId": "connections",
+      "declarationOrder": 1,
+      "line": 2,
+      "points": []
+    },
+    {
+      "id": "edge:2:a:a",
+      "source": "a",
+      "target": "a",
+      "operator": "---",
+      "layerId": "connections",
+      "declarationOrder": 2,
+      "line": 3,
+      "points": []
+    }
+  ],
+  "cleaned": [
+    {
+      "id": "edge:1:a:a",
+      "source": "a",
+      "target": "a",
+      "operator": "---",
+      "layerId": "connections",
+      "declarationOrder": 1,
+      "line": 2,
+      "points": []
+    },
+    {
+      "id": "edge:2:a:a",
+      "source": "a",
+      "target": "a",
+      "operator": "---",
+      "layerId": "connections",
+      "declarationOrder": 2,
+      "line": 3,
+      "points": []
+    }
+  ]
+}

@@ -1,0 +1,96 @@
+{
+  "raw": [
+    {
+      "id": "edge:1:a:c",
+      "source": "a",
+      "target": "c",
+      "operator": "---",
+      "layerId": "connections",
+      "declarationOrder": 4,
+      "line": 7,
+      "points": [
+        {
+          "x": 0,
+          "y": 88
+        },
+        {
+          "x": 0,
+          "y": 376
+        }
+      ],
+      "sourcePoint": {
+        "x": 40,
+        "y": 88
+      },
+      "targetPoint": {
+        "x": 40,
+        "y": 376
+      }
+    },
+    {
+      "id": "edge:2:b:c",
+      "source": "b",
+      "target": "c",
+      "operator": "---",
+      "layerId": "connections",
+      "declarationOrder": 5,
+      "line": 8,
+      "points": [],
+      "sourcePoint": {
+        "x": 88,
+        "y": 280
+      },
+      "targetPoint": {
+        "x": 88,
+        "y": 360
+      }
+    }
+  ],
+  "cleaned": [
+    {
+      "id": "edge:1:a:c",
+      "source": "a",
+      "target": "c",
+      "operator": "---",
+      "layerId": "connections",
+      "declarationOrder": 4,
+      "line": 7,
+      "points": [
+        {
+          "x": 0,
+          "y": 88
+        },
+        {
+          "x": 0,
+          "y": 376
+        }
+      ],
+      "sourcePoint": {
+        "x": 40,
+        "y": 88
+      },
+      "targetPoint": {
+        "x": 40,
+        "y": 376
+      }
+    },
+    {
+      "id": "edge:2:b:c",
+      "source": "b",
+      "target": "c",
+      "operator": "---",
+      "layerId": "connections",
+      "declarationOrder": 5,
+      "line": 8,
+      "points": [],
+      "sourcePoint": {
+        "x": 88,
+        "y": 280
+      },
+      "targetPoint": {
+        "x": 88,
+        "y": 360
+      }
+    }
+  ]
+}

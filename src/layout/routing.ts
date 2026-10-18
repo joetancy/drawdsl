@@ -539,3 +539,12 @@ export async function routeDiagram(nodes: FlatLayoutNode[], edges: AstEdge[], co
         return route ? { ...edge, points: simplifyWaypoints(route.bendPoints), sourcePoint: route.sourcePoint, targetPoint: route.targetPoint } : { ...edge, points: [] };
     }));
 }
+
+/** Temporary baseline capture boundary; never used by normal compilation. */
+export async function captureRawRoutes(nodes: FlatLayoutNode[], edges: AstEdge[], config: LayoutConfig, quality: RoutingQuality): Promise<RoutedEdge[]> {
+    const routes = await routeWithContainerObstacles(nodes, edges, config, quality);
+    return edges.map((edge) => {
+        const route = routes.get(edge.id);
+        return { ...edge, points: route?.bendPoints ?? [], sourcePoint: route?.sourcePoint, targetPoint: route?.targetPoint };
+    });
+}

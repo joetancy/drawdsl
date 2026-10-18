@@ -1,0 +1,33 @@
+[
+  {
+    "id": "row",
+    "x": 40,
+    "y": 40,
+    "width": 400,
+    "height": 80
+  },
+  {
+    "id": "a",
+    "x": 40,
+    "y": 40,
+    "width": 80,
+    "height": 80,
+    "parentId": "row"
+  },
+  {
+    "id": "obstacle",
+    "x": 200,
+    "y": 40,
+    "width": 80,
+    "height": 80,
+    "parentId": "row"
+  },
+  {
+    "id": "b",
+    "x": 360,
+    "y": 40,
+    "width": 80,
+    "height": 80,
+    "parentId": "row"
+  }
+]

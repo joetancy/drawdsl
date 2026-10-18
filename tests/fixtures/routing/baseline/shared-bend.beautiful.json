@@ -1,0 +1,130 @@
+{
+  "raw": [
+    {
+      "id": "edge:1:a:b",
+      "source": "a",
+      "target": "b",
+      "operator": "---",
+      "layerId": "connections",
+      "declarationOrder": 5,
+      "line": 8,
+      "points": [
+        {
+          "x": 78,
+          "y": -19.999999800000005
+        },
+        {
+          "x": 339.9999998,
+          "y": -19.999999800000005
+        },
+        {
+          "x": 339.9999998,
+          "y": 225.99999999999997
+        }
+      ],
+      "sourcePoint": {
+        "x": 78,
+        "y": 40
+      },
+      "targetPoint": {
+        "x": 280,
+        "y": 225.99999999999997
+      }
+    },
+    {
+      "id": "edge:2:a:b",
+      "source": "a",
+      "target": "b",
+      "operator": "---",
+      "layerId": "connections",
+      "declarationOrder": 6,
+      "line": 9,
+      "points": [
+        {
+          "x": 98,
+          "y": 0
+        },
+        {
+          "x": 320,
+          "y": 0
+        },
+        {
+          "x": 320,
+          "y": 205.99999999999997
+        }
+      ],
+      "sourcePoint": {
+        "x": 98,
+        "y": 40
+      },
+      "targetPoint": {
+        "x": 280,
+        "y": 205.99999999999997
+      }
+    }
+  ],
+  "cleaned": [
+    {
+      "id": "edge:1:a:b",
+      "source": "a",
+      "target": "b",
+      "operator": "---",
+      "layerId": "connections",
+      "declarationOrder": 5,
+      "line": 8,
+      "points": [
+        {
+          "x": 78,
+          "y": -19.999999800000005
+        },
+        {
+          "x": 339.9999998,
+          "y": -19.999999800000005
+        },
+        {
+          "x": 339.9999998,
+          "y": 225.99999999999997
+        }
+      ],
+      "sourcePoint": {
+        "x": 78,
+        "y": 40
+      },
+      "targetPoint": {
+        "x": 280,
+        "y": 225.99999999999997
+      }
+    },
+    {
+      "id": "edge:2:a:b",
+      "source": "a",
+      "target": "b",
+      "operator": "---",
+      "layerId": "connections",
+      "declarationOrder": 6,
+      "line": 9,
+      "points": [
+        {
+          "x": 98,
+          "y": -39.999999800000005
+        },
+        {
+          "x": 359.9999998,
+          "y": -39.999999800000005
+        },
+        {
+          "x": 359.9999998,
+          "y": 205.99999999999997
+        }
+      ],
+      "sourcePoint": {
+        "x": 98,
+        "y": 40
+      },
+      "targetPoint": {
+        "x": 280,
+        "y": 205.99999999999997
+      }
+    }
+  ]
+}

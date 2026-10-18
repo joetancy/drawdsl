@@ -1,0 +1,120 @@
+{
+  "raw": [
+    {
+      "id": "edge:1:a:b",
+      "source": "a",
+      "target": "b",
+      "sourceSide": "top",
+      "targetSide": "bottom",
+      "operator": "-->",
+      "layerId": "connections",
+      "declarationOrder": 2,
+      "line": 3,
+      "points": [
+        {
+          "x": 80,
+          "y": 0
+        },
+        {
+          "x": 240,
+          "y": 0
+        },
+        {
+          "x": 240,
+          "y": 160
+        },
+        {
+          "x": 400,
+          "y": 160
+        }
+      ],
+      "sourcePoint": {
+        "x": 80,
+        "y": 40
+      },
+      "targetPoint": {
+        "x": 400,
+        "y": 120
+      }
+    },
+    {
+      "id": "edge:2:a:b",
+      "source": "a",
+      "target": "b",
+      "sourceSide": "right",
+      "targetSide": "left",
+      "operator": "-->",
+      "layerId": "connections",
+      "declarationOrder": 3,
+      "line": 4,
+      "points": [],
+      "sourcePoint": {
+        "x": 120,
+        "y": 80
+      },
+      "targetPoint": {
+        "x": 360,
+        "y": 80
+      }
+    }
+  ],
+  "cleaned": [
+    {
+      "id": "edge:1:a:b",
+      "source": "a",
+      "target": "b",
+      "sourceSide": "top",
+      "targetSide": "bottom",
+      "operator": "-->",
+      "layerId": "connections",
+      "declarationOrder": 2,
+      "line": 3,
+      "points": [
+        {
+          "x": 80,
+          "y": 0
+        },
+        {
+          "x": 240,
+          "y": 0
+        },
+        {
+          "x": 240,
+          "y": 160
+        },
+        {
+          "x": 400,
+          "y": 160
+        }
+      ],
+      "sourcePoint": {
+        "x": 80,
+        "y": 40
+      },
+      "targetPoint": {
+        "x": 400,
+        "y": 120
+      }
+    },
+    {
+      "id": "edge:2:a:b",
+      "source": "a",
+      "target": "b",
+      "sourceSide": "right",
+      "targetSide": "left",
+      "operator": "-->",
+      "layerId": "connections",
+      "declarationOrder": 3,
+      "line": 4,
+      "points": [],
+      "sourcePoint": {
+        "x": 120,
+        "y": 80
+      },
+      "targetPoint": {
+        "x": 360,
+        "y": 80
+      }
+    }
+  ]
+}

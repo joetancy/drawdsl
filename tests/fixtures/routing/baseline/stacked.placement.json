@@ -1,0 +1,25 @@
+[
+  {
+    "id": "stack",
+    "x": 40,
+    "y": 40,
+    "width": 80,
+    "height": 240
+  },
+  {
+    "id": "a",
+    "x": 40,
+    "y": 40,
+    "width": 80,
+    "height": 80,
+    "parentId": "stack"
+  },
+  {
+    "id": "b",
+    "x": 40,
+    "y": 200,
+    "width": 80,
+    "height": 80,
+    "parentId": "stack"
+  }
+]

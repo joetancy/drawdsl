@@ -1,0 +1,42 @@
+{
+  "raw": [
+    {
+      "id": "edge:1:a:b",
+      "source": "a",
+      "target": "b",
+      "operator": "-->",
+      "layerId": "connections",
+      "declarationOrder": 7,
+      "line": 12,
+      "points": [],
+      "sourcePoint": {
+        "x": 232,
+        "y": 200
+      },
+      "targetPoint": {
+        "x": 232,
+        "y": 440
+      }
+    }
+  ],
+  "cleaned": [
+    {
+      "id": "edge:1:a:b",
+      "source": "a",
+      "target": "b",
+      "operator": "-->",
+      "layerId": "connections",
+      "declarationOrder": 7,
+      "line": 12,
+      "points": [],
+      "sourcePoint": {
+        "x": 232,
+        "y": 200
+      },
+      "targetPoint": {
+        "x": 232,
+        "y": 440
+      }
+    }
+  ]
+}

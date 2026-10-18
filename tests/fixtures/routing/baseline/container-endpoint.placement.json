@@ -1,0 +1,24 @@
+[
+  {
+    "id": "group",
+    "x": 40,
+    "y": 40,
+    "width": 240,
+    "height": 160
+  },
+  {
+    "id": "a",
+    "x": 120,
+    "y": 80,
+    "width": 80,
+    "height": 80,
+    "parentId": "group"
+  },
+  {
+    "id": "b",
+    "x": 520,
+    "y": 80,
+    "width": 80,
+    "height": 80
+  }
+]

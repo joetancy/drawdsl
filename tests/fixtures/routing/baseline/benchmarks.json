@@ -1,0 +1,191 @@
+{
+  "sourceCommit": "ce2ece060109c03d30ed59d567ddcc7a6d355f53",
+  "node": "v24.22.0",
+  "platform": "linux-x64",
+  "cpu": "Intel(R) Core(TM) i5-8365U CPU @ 1.60GHz",
+  "logicalCpus": 8,
+  "memoryBytes": 8100306944,
+  "initializationMs": 16.949116000000004,
+  "results": [
+    {
+      "resources": 25,
+      "nodes": 28,
+      "edges": 30,
+      "maxDegree": 4,
+      "obstacleGroups": 6,
+      "quality": "beautiful",
+      "seed": 42,
+      "runs": 30,
+      "warmups": 2,
+      "firstRoutingMs": 52.17009600000003,
+      "stages": {
+        "parse": {
+          "medianMs": 0.19906399999996438,
+          "p95Ms": 0.3298780000000079
+        },
+        "placement": {
+          "medianMs": 0.0671329999999557,
+          "p95Ms": 0.133829999999989
+        },
+        "routing": {
+          "medianMs": 10.234455000000025,
+          "p95Ms": 14.567663000000039
+        },
+        "render": {
+          "medianMs": 0.4474299999999971,
+          "p95Ms": 0.7851729999999861
+        }
+      }
+    },
+    {
+      "resources": 25,
+      "nodes": 28,
+      "edges": 30,
+      "maxDegree": 4,
+      "obstacleGroups": 6,
+      "quality": "fast",
+      "seed": 42,
+      "runs": 30,
+      "warmups": 2,
+      "firstRoutingMs": 8.022528999999963,
+      "stages": {
+        "parse": {
+          "medianMs": 0.15102200000001176,
+          "p95Ms": 0.25388599999996586
+        },
+        "placement": {
+          "medianMs": 0.03155200000003333,
+          "p95Ms": 0.07062700000005862
+        },
+        "routing": {
+          "medianMs": 7.228232000000048,
+          "p95Ms": 10.206272000000013
+        },
+        "render": {
+          "medianMs": 0.3861249999999927,
+          "p95Ms": 0.6987649999999803
+        }
+      }
+    },
+    {
+      "resources": 100,
+      "nodes": 110,
+      "edges": 124,
+      "maxDegree": 4,
+      "obstacleGroups": 33,
+      "quality": "beautiful",
+      "seed": 42,
+      "runs": 30,
+      "warmups": 2,
+      "firstRoutingMs": 134.25834399999997,
+      "stages": {
+        "parse": {
+          "medianMs": 0.5083939999999529,
+          "p95Ms": 0.561359999999695
+        },
+        "placement": {
+          "medianMs": 0.0695320000004358,
+          "p95Ms": 0.10323299999981828
+        },
+        "routing": {
+          "medianMs": 105.87875699999995,
+          "p95Ms": 117.48317900000006
+        },
+        "render": {
+          "medianMs": 1.4611690000001545,
+          "p95Ms": 1.8267430000000786
+        }
+      }
+    },
+    {
+      "resources": 100,
+      "nodes": 110,
+      "edges": 124,
+      "maxDegree": 4,
+      "obstacleGroups": 33,
+      "quality": "fast",
+      "seed": 42,
+      "runs": 30,
+      "warmups": 2,
+      "firstRoutingMs": 37.80855100000008,
+      "stages": {
+        "parse": {
+          "medianMs": 0.36553900000035355,
+          "p95Ms": 0.4126429999996617
+        },
+        "placement": {
+          "medianMs": 0.06774099999984173,
+          "p95Ms": 0.13578599999982544
+        },
+        "routing": {
+          "medianMs": 37.27304499999991,
+          "p95Ms": 38.261899000000085
+        },
+        "render": {
+          "medianMs": 1.3901089999999385,
+          "p95Ms": 1.8924379999998564
+        }
+      }
+    },
+    {
+      "resources": 300,
+      "nodes": 330,
+      "edges": 374,
+      "maxDegree": 5,
+      "obstacleGroups": 122,
+      "quality": "beautiful",
+      "seed": 42,
+      "runs": 30,
+      "warmups": 2,
+      "firstRoutingMs": 4351.5478889999995,
+      "stages": {
+        "parse": {
+          "medianMs": 1.170747999989544,
+          "p95Ms": 1.7438669999974081
+        },
+        "placement": {
+          "medianMs": 0.275751000008313,
+          "p95Ms": 0.3555149999956484
+        },
+        "routing": {
+          "medianMs": 4583.121201000002,
+          "p95Ms": 4692.548008000005
+        },
+        "render": {
+          "medianMs": 4.839622999978019,
+          "p95Ms": 5.39775500000178
+        }
+      }
+    },
+    {
+      "resources": 300,
+      "nodes": 330,
+      "edges": 374,
+      "maxDegree": 5,
+      "obstacleGroups": 122,
+      "quality": "fast",
+      "seed": 42,
+      "runs": 30,
+      "warmups": 2,
+      "firstRoutingMs": 170.39017800000147,
+      "stages": {
+        "parse": {
+          "medianMs": 1.157359999982873,
+          "p95Ms": 1.4368019999819808
+        },
+        "placement": {
+          "medianMs": 0.1804499999852851,
+          "p95Ms": 0.5604839999869
+        },
+        "routing": {
+          "medianMs": 169.95374199998332,
+          "p95Ms": 171.39055200002622
+        },
+        "render": {
+          "medianMs": 4.6007319999916945,
+          "p95Ms": 4.9027249999926426
+        }
+      }
+    }
+  ]
+}

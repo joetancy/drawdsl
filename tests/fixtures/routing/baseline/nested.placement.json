@@ -1,0 +1,57 @@
+[
+  {
+    "id": "outer",
+    "x": 40,
+    "y": 40,
+    "width": 800,
+    "height": 560
+  },
+  {
+    "id": "left",
+    "x": 120,
+    "y": 80,
+    "width": 240,
+    "height": 160,
+    "parentId": "outer"
+  },
+  {
+    "id": "a",
+    "x": 200,
+    "y": 120,
+    "width": 80,
+    "height": 80,
+    "parentId": "left"
+  },
+  {
+    "id": "blocker",
+    "x": 520,
+    "y": 80,
+    "width": 240,
+    "height": 160,
+    "parentId": "outer"
+  },
+  {
+    "id": "obstacle",
+    "x": 600,
+    "y": 120,
+    "width": 80,
+    "height": 80,
+    "parentId": "blocker"
+  },
+  {
+    "id": "right",
+    "x": 120,
+    "y": 400,
+    "width": 240,
+    "height": 160,
+    "parentId": "outer"
+  },
+  {
+    "id": "b",
+    "x": 200,
+    "y": 440,
+    "width": 80,
+    "height": 80,
+    "parentId": "right"
+  }
+]

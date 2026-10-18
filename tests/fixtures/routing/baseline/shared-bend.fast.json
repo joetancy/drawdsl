@@ -1,0 +1,130 @@
+{
+  "raw": [
+    {
+      "id": "edge:1:a:b",
+      "source": "a",
+      "target": "b",
+      "operator": "---",
+      "layerId": "connections",
+      "declarationOrder": 5,
+      "line": 8,
+      "points": [
+        {
+          "x": 88,
+          "y": 0
+        },
+        {
+          "x": 320,
+          "y": 0
+        },
+        {
+          "x": 320,
+          "y": 216
+        }
+      ],
+      "sourcePoint": {
+        "x": 88,
+        "y": 40
+      },
+      "targetPoint": {
+        "x": 280,
+        "y": 216
+      }
+    },
+    {
+      "id": "edge:2:a:b",
+      "source": "a",
+      "target": "b",
+      "operator": "---",
+      "layerId": "connections",
+      "declarationOrder": 6,
+      "line": 9,
+      "points": [
+        {
+          "x": 88,
+          "y": 0
+        },
+        {
+          "x": 320,
+          "y": 0
+        },
+        {
+          "x": 320,
+          "y": 216
+        }
+      ],
+      "sourcePoint": {
+        "x": 88,
+        "y": 40
+      },
+      "targetPoint": {
+        "x": 280,
+        "y": 216
+      }
+    }
+  ],
+  "cleaned": [
+    {
+      "id": "edge:1:a:b",
+      "source": "a",
+      "target": "b",
+      "operator": "---",
+      "layerId": "connections",
+      "declarationOrder": 5,
+      "line": 8,
+      "points": [
+        {
+          "x": 88,
+          "y": 0
+        },
+        {
+          "x": 320,
+          "y": 0
+        },
+        {
+          "x": 320,
+          "y": 216
+        }
+      ],
+      "sourcePoint": {
+        "x": 88,
+        "y": 40
+      },
+      "targetPoint": {
+        "x": 280,
+        "y": 216
+      }
+    },
+    {
+      "id": "edge:2:a:b",
+      "source": "a",
+      "target": "b",
+      "operator": "---",
+      "layerId": "connections",
+      "declarationOrder": 6,
+      "line": 9,
+      "points": [
+        {
+          "x": 88,
+          "y": 0
+        },
+        {
+          "x": 320,
+          "y": 0
+        },
+        {
+          "x": 320,
+          "y": 216
+        }
+      ],
+      "sourcePoint": {
+        "x": 88,
+        "y": 40
+      },
+      "targetPoint": {
+        "x": 280,
+        "y": 216
+      }
+    }
+  ]
+}

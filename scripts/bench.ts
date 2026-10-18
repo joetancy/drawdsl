@@ -16,7 +16,7 @@ function mulberry32(seed: number): () => number {
     };
 }
 
-function makeDsl(resources: number, seed: number): string {
+export function makeDsl(resources: number, seed: number): string {
     const random = mulberry32(seed);
     const lines = ["direction right", ""];
     const perGroup = 10;
@@ -43,56 +43,59 @@ function makeDsl(resources: number, seed: number): string {
     return `${lines.join("\n")}\n`;
 }
 
-function median(values: number[]): number {
+function percentile(values: number[], fraction: number): number {
     const sorted = [...values].sort((a, b) => a - b);
-    return sorted[Math.floor(sorted.length / 2)]!;
+    return sorted[Math.ceil(fraction * sorted.length) - 1]!;
 }
 
-async function measure(label: string, resources: number, quality: "beautiful" | "fast" = "beautiful"): Promise<void> {
-    const dsl = makeDsl(resources, 42);
-    const parseSamples: number[] = [];
-    const placeSamples: number[] = [];
-    const routeSamples: number[] = [];
-    const renderSamples: number[] = [];
-    const totalSamples: number[] = [];
-    let nodes = 0;
-    let edges = 0;
-    // Warm-up.
-    for (let i = 0; i < 2; i += 1) {
-        const ast = parseDsl(dsl);
-        const placed = positionDocument(ast, ast.layout);
-        const routed = await routeDiagram(placed, ast.edges, ast.layout, quality);
-        renderDrawio(placed, routed);
-    }
-    for (let i = 0; i < 5; i += 1) {
+export async function benchmark(resources: number, quality: "beautiful" | "fast", runs = 30) {
+    const source = makeDsl(resources, 42);
+    const ast = parseDsl(source);
+    const positioned = positionDocument(ast);
+    const degree = new Map<string, number>();
+    for (const edge of ast.edges) for (const id of [edge.source, edge.target]) degree.set(id, (degree.get(id) ?? 0) + 1);
+    const ancestors = (id: string): string[] => {
+        const result: string[] = [];
+        for (let node = positioned.find((n) => n.id === id); node; node = positioned.find((n) => n.id === node!.parentId)) {
+            if (node.definition.role === "container" && !node.definition.layoutOnly) result.push(node.id);
+        }
+        return result;
+    };
+    const obstacleGroups = new Set(ast.edges.map((edge) => [...new Set([...ancestors(edge.source), ...ancestors(edge.target)])].sort().join("|"))).size;
+    const firstStart = performance.now();
+    await routeDiagram(positioned, ast.edges, ast.layout, quality);
+    const firstRoutingMs = performance.now() - firstStart;
+    for (let i = 0; i < 2; i++) await routeDiagram(positioned, ast.edges, ast.layout, quality);
+    const samples = { parse: [] as number[], placement: [] as number[], routing: [] as number[], render: [] as number[] };
+    for (let i = 0; i < runs; i++) {
         let start = performance.now();
-        const ast = parseDsl(dsl);
-        parseSamples.push(performance.now() - start);
+        const document = parseDsl(source);
+        samples.parse.push(performance.now() - start);
         start = performance.now();
-        const placed = positionDocument(ast, ast.layout);
-        placeSamples.push(performance.now() - start);
+        const nodes = positionDocument(document);
+        samples.placement.push(performance.now() - start);
         start = performance.now();
-        const routed = await routeDiagram(placed, ast.edges, ast.layout, quality);
-        routeSamples.push(performance.now() - start);
+        const edges = await routeDiagram(nodes, document.edges, document.layout, quality);
+        samples.routing.push(performance.now() - start);
         start = performance.now();
-        renderDrawio(placed, routed);
-        renderSamples.push(performance.now() - start);
-        nodes = placed.length;
-        edges = routed.length;
-        totalSamples.push(parseSamples[i]! + placeSamples[i]! + routeSamples[i]! + renderSamples[i]!);
+        renderDrawio(nodes, edges, document.layers);
+        samples.render.push(performance.now() - start);
     }
-    console.log(
-        `${label}: nodes=${nodes} edges=${edges} ` +
-        `parse=${median(parseSamples).toFixed(1)}ms ` +
-        `place=${median(placeSamples).toFixed(1)}ms ` +
-        `route=${median(routeSamples).toFixed(1)}ms ` +
-        `render=${median(renderSamples).toFixed(1)}ms ` +
-        `total=${median(totalSamples).toFixed(1)}ms (median of 5, 2 warm-up)`,
-    );
+    return { resources, nodes: positioned.length, edges: ast.edges.length, maxDegree: Math.max(...degree.values()), obstacleGroups, quality, seed: 42, runs, warmups: 2, firstRoutingMs, stages: Object.fromEntries(Object.entries(samples).map(([key, values]) => [key, { medianMs: percentile(values, 0.5), p95Ms: percentile(values, 0.95) }])) };
 }
 
-console.log(`node=${process.version} platform=${process.platform}-${process.arch}`);
-await measure("small ", 25);
-await measure("medium", 100);
-await measure("large ", 300);
-await measure("large fast", 300, "fast");
+if (process.argv[1]?.endsWith("bench.ts")) {
+    const { cpus, totalmem } = await import("node:os");
+    const { execFileSync } = await import("node:child_process");
+    const { initRouter } = await import("../src/layout/libavoid.js");
+    const start = performance.now();
+    await initRouter();
+    const initializationMs = performance.now() - start;
+    const results: unknown[] = [];
+    for (const resources of [25, 100, 300]) for (const quality of ["beautiful", "fast"] as const) {
+        const result = await benchmark(resources, quality, Number(process.env.ROUTING_BENCH_RUNS ?? 30));
+        results.push(result);
+        console.error(`${resources} ${quality}: ${JSON.stringify(result.stages.routing)}`);
+    }
+    console.log(JSON.stringify({ sourceCommit: execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim(), node: process.version, platform: `${process.platform}-${process.arch}`, cpu: cpus()[0]?.model, logicalCpus: cpus().length, memoryBytes: totalmem(), initializationMs, results }, null, 2));
+}

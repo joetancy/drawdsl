@@ -1,0 +1,41 @@
+[
+  {
+    "id": "grid",
+    "x": 40,
+    "y": 40,
+    "width": 240,
+    "height": 240
+  },
+  {
+    "id": "a",
+    "x": 40,
+    "y": 40,
+    "width": 80,
+    "height": 80,
+    "parentId": "grid"
+  },
+  {
+    "id": "b",
+    "x": 200,
+    "y": 40,
+    "width": 80,
+    "height": 80,
+    "parentId": "grid"
+  },
+  {
+    "id": "c",
+    "x": 40,
+    "y": 200,
+    "width": 80,
+    "height": 80,
+    "parentId": "grid"
+  },
+  {
+    "id": "d",
+    "x": 200,
+    "y": 200,
+    "width": 80,
+    "height": 80,
+    "parentId": "grid"
+  }
+]

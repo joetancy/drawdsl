@@ -1,0 +1,78 @@
+# Orthogonal routing contract
+
+This migration starts at ce2ece060109c03d30ed59d567ddcc7a6d355f53 (18 October 2026). The production router remains unchanged until M0–M6 and the M7 release gates pass. There is no user-facing backend switch. Baseline coordinates are observations, not desired waypoint snapshots.
+
+## Hard requirements
+
+Routing never changes node placement, dimensions, or hierarchy. Every edge, including hidden-layer edges and self-loops, has a complete validated path or compilation fails with a source-aware diagnostic. Paths contain only horizontal and vertical segments. Internally paths include both attachments; only the public boundary separates endpoints from interior waypoints.
+
+All endpoints on one side, incoming and outgoing together, use distinct dynamically allocated slots. Self-loops count twice. Several edges can use a physical gap if its stroke capacity permits separate lanes. No shared spans, reverse shared spans, common terminal stubs, T-junctions, corner touches, or coincident crossings are permitted. Isolated perpendicular crossings are allowed inside both maximal straight runs, subject to the local clearance rules below. Crossing exceptions never exempt the rest of a route pair.
+
+Explicit T/R/B/L selectors fix sides, not midpoint positions. Automatic sides minimize the total number of vertical endpoints before crossings, bends, and length. Explicit vertical selectors do not count toward this penalty. Search horizontal alternatives first, including same-side U routes; reconsider slots, sides, lanes, and earlier conflicting routes before vertical fallback. A bounded failed search is not evidence of impossibility. Statistics must explain vertical fallbacks.
+
+Non-rendered and layout-only nodes are traversable. Unrelated visible containers and ordinary resource/annotation boxes block routes. Endpoint ancestor containers are traversable. Containers may themselves be endpoints. Endpoint access is restricted to the assigned terminal segments; the rest of the route must avoid the endpoint box. No lowest-common-ancestor confinement is introduced. Parallel segments stay clear of all visible container borders, including traversable ancestors; perpendicular crossings and container terminal access are permitted. Every obstacle view shares global slot and lane reservations.
+
+Native editable draw.io edges, arrowheads, labels, styles, layers, and source embedding must survive export. Viewer validation uses rendered absolutePoints transformed back to diagram coordinates, not only stored geometry. Hidden edges must be made visible for this check. Visibility changes cannot change geometry or rerun routing. Labels retain existing behavior; general edge-label collision avoidance is outside this contract.
+
+## Units and footprints
+
+All values are diagram units. The candidate router uses these initial values; production retains its old defaults until M7:
+
+| Value | Initial setting |
+| --- | ---: |
+| Default edge-spacing (minimum centre pitch) | 10 |
+| Empty gap between stroke boundaries | 8 |
+| Empty gap from stroke to obstacle | 12 |
+| Empty gap from stroke to parallel visible container border | 12 |
+| Terminal distance before/after a bend | 40 |
+| Empty gap from endpoint stroke to port corner | 8 |
+
+Effective stroke width includes layer defaults and otherwise equals the renderer default of 1. For widths wi and wj, requiredPitch = max(edgeSpacing, (wi + wj)/2 + 8). Obstacle inflation is 12 + wi/2. Terminal length is independent of obstacle inflation. A direct short connection does not require two artificial 40-unit stubs.
+
+Side capacity for an ordered endpoint group is:
+
+    2*cornerClearance + firstFootprint/2
+      + sum(adjacentRequiredPitch) + lastFootprint/2 <= sideLength
+
+Use the larger marker footprint where applicable; explicit shared marker metrics and native-viewer evidence are required before marked-edge acceptance. Seven unmarked width-2 endpoints fit on an 80-unit side at 10,20,...,70. Six unmarked width-4 endpoints fit at 10,22,...,70. A passage needs obstacle clearance on both sides: six width-2 lanes at pitch 10 require 76 units, seven require 86. Never widen gaps to create capacity.
+
+Merge equivalent collinear segments before crossing analysis. A crossing must lie strictly inside both maximal runs, at least requiredPitch along each run from a bend or terminal. Crossing points on a common run must be separated by at least the larger pitch of the two crossing pairs. Check other segments, corners, short runs, and terminal marker envelopes independently.
+
+Geometry will be validated both before and after effective export serialization. Initial numerical policy: coordinates at 0.01 diagram-unit resolution, attachment fractions at 0.0001 resolution, tolerance 0.000001 for arithmetic comparisons only. Tolerance must not erase a visible spacing defect. M1 must resolve and test the exact endpoint reconstruction policy against draw.io.
+
+## Outcomes and deterministic effort
+
+Internal outcomes: ok, blocked (demonstrated constraint failure), search-exhausted (alternatives searched without proof), budget-exceeded, invalid, cancelled. Never return partial routes. Public failures become DslError with edge ID and source line where available. Optional refinement stopping preserves the best complete validated result.
+
+Initial effort ceiling: four global repair rounds and two refinement passes. Search and graph limits will be measured and fixed in M6. Limits count work rather than wall time. Deterministic ties use declaration order and edge IDs, independent of Map insertion order. Active cancellation requires scheduled-task yields or a cooperatively cancelled/terminated worker; resolved Promises alone are insufficient.
+
+## Fixture traceability and milestone gates
+
+DSL files live in tests/fixtures/routing/. Fixed geometry fixtures supplement DSL cases when placement cannot express a specific passage or rounding boundary.
+
+| Requirement | Named fixture |
+| --- | --- |
+| Fixed placement, deterministic output, CLI/browser parity | facing; separate baseline/*.placement.json snapshots |
+| Orthogonal direct short route, horizontal preference | facing |
+| Stacked same-side U route | stacked |
+| Fixed selected side with dynamic slots | explicit-sides |
+| Distinct ports, lanes, stubs, reverse spans | repeated |
+| Incoming/outgoing combined allocation | mixed-fan |
+| Shared physical passage, passage capacity | shared-gap; narrow-passage |
+| Lane order through bend and split | shared-bend |
+| Repair earlier route | greedy-trap |
+| Joint repair before vertical fallback | horizontal-choice-trap |
+| Stroke-aware visible separation | wide-strokes; width-2-capacity; width-4-capacity |
+| Marker footprint and marked capacity | marked-capacity |
+| Ancestors traversable, unrelated groups blocking | nested |
+| Renderable container endpoint access | container-endpoint |
+| Hidden edges reserve global slots and lanes | hidden-flow |
+| Explicit self-loops with distinct slots | self-loops |
+| Isolated crossing, no forbidden touches | necessary-crossing |
+| Demonstrable selected-side capacity failure | impossible-demand |
+| Negative/fractional coordinates and export rounding | geometry fixtures added in M1 |
+| Controlled work limit, cancellation, no partial/stale output | planner fixtures added in M4 |
+
+M0 captures both legacy modes, raw/cleaned/viewer paths and machine data. M1 independently validates deliberately invalid geometry and hand-authored valid sets. M2 adds graph search and an independent dense reference feasibility solver. M3 enforces global ports and passage reservations. M4 proves repair, horizontal preference, bounded refinement, determinism, and active cancellation. M5 validates compiler, serialization, and actual viewer paths using internal injection, while production stays legacy. M6 measures valid integrated results over at least 30 samples. M7 alone switches defaults, removes libavoid/WASM and both modes, regenerates examples, and passes every repository gate.
+
+Scope excludes node movement, a new layout engine, edge bundling, guaranteed zero crossings, mathematical global optimality, and automatic edge-label placement. Performance misses or invalid candidate routes block cutover; they do not justify weakening geometry rules.

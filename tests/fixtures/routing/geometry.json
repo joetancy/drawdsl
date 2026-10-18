@@ -1,0 +1,8 @@
+{
+  "negative-fractional": { "description": "Two 80-unit boxes at negative fractional origins", "boxes": [{"id":"a","x":-100.25,"y":-50.75,"width":80,"height":80},{"id":"b","x":200.25,"y":-50.75,"width":80,"height":80}], "points": [{"x":-20.25,"y":-10.75},{"x":200.25,"y":-10.75}] },
+  "rounding-boundary": { "description": "Centre pitch 10 before rounding but attachment reconstruction narrows it afterward", "firstY": 30.0049, "secondY": 40.0049, "height": 83.3333 },
+  "passage-six": { "description": "Six width-2 lines at pitch 10 require 76 units", "passage":80,"count":6,"width":2,"pitch":10,"required":76 },
+  "passage-seven": { "description": "Seven width-2 lines at pitch 10 require 86 units", "passage":80,"count":7,"width":2,"pitch":10,"required":86 },
+  "work-limit": { "description": "Dense repeated demand used with deterministic planner work counters", "resources":100,"seed":42,"maxWork":1 },
+  "cancellation": { "description": "A real multi-edge calculation cancelled after a scheduled task", "resources":300,"seed":42 }
+}
