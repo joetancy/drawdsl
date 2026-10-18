@@ -152,3 +152,32 @@ Representative final renders: [example PNG](../tests/fixtures/routing/candidate-
 M7 repository validation before the final measurement: `npm ci`, `npm run check`, `npm run lint:ts`, `npm test` (186 passed), and `npm run web:build` passed. Production browser acceptance passed 32 tests with six conditional/pre-existing skips; the instrumented browser run passed all four routing revision/export cases. Actual live viewer validation passed all three tests, including sixteen full routing scenes. The final production build was restored after the instrumented build. The system dependency installer required sudo on this host; the same downloaded Chromium and locally extracted libnspr4/libnss3 used for M0–M6 ran all browser gates successfully. CI installs those dependencies normally with the requested Playwright command.
 
 The dependency tree contains no legacy router package. Case-insensitive inspection of runtime source, package files and production assets found no legacy router, quality type/control, initialization promise, or routing WASM. Production browser requests are checked for WASM; test instrumentation is stripped from production output. All input edges on successful compilations receive explicit attachments and paths; missing endpoint input and insufficient side capacity produce source-aware DslError failures.
+
+## Final production acceptance
+
+Tested commit: `3f0e4e46d195d2c2b0741341a58ebcf933225c2d`, clean at measurement. `npm run bench` completed thirty samples per fixture on the same Intel Core i5-8365U / eight-logical-CPU Linux x64 reference host with Node v24.22.0 and 7.5 GiB RAM. Two warmups precede measured runs. [Production raw data](../tests/fixtures/routing/production-benchmarks.json) contains every sample, separate stages, work counters, first calls, outcomes and observed memory.
+
+| Resources | Edges | Parse median ms | Place median ms | Routing median ms | Routing p95 ms | Target ms | Render median ms |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 25 | 30 | 0.23 | 0.07 | 24.96 | 30.48 | 100 | 0.42 |
+| 100 | 124 | 0.53 | 0.10 | 113.46 | 140.56 | 250 | 1.67 |
+| 300 | 374 | 1.15 | 0.28 | 810.25 | 874.98 | 1000 | 4.92 |
+
+All three targets pass with independent complete-set and serialized-geometry validation enabled. The eleven successful fixtures produced **330/330 valid complete route sets**, including the two bundled examples; impossible explicitly fixed demand produced **30/30 expected capacity failures**, with no partial output. First routing calls for 25/100/300 resources were 85.35, 124.48, 852.44 ms. There is no routing runtime or WASM initialization. Peak observed process RSS during those groups was 205.6, 318.5, 458.3 MiB; these are process observations, not isolated router allocation peaks.
+
+The retained fixture work counts remain 2,690 / 17,425 / 121,068, with one global repair round and no automatic vertical fallback in each. CI checks deterministic work ceilings of 5,000 / 20,000 / 150,000 for those fixtures and checks real cancellation and controlled total-budget failure separately. CI has no absolute latency assertion. Optional refinement stopped at its recorded budget while retaining a validated solution. The M6 work limits and capacity constraints remain unchanged; feasible arrangements outside the bounded alternatives can still report search exhaustion. Automatic caption placement remains outside scope.
+
+### Changed file groups
+
+| Milestone | Files and purpose |
+| --- | --- |
+| M0 | docs/routing-contract.md, routing-benchmarks.md, tests/fixtures/routing/, capture and benchmark scripts: measurable rules, independent placement and legacy observations |
+| M1 | router/types.ts, geometry.ts, scene.ts, validate.ts, serialization.ts, render/edge-metrics.ts: independent scene, policy, geometry and render-aware validation |
+| M2 | router/ports.ts, visibility.ts, search.ts, single.ts: dynamic ports, support tracks and deterministic single-edge search |
+| M3 | router/ports.ts, lanes.ts, planner.ts: joint incident slots, separated passage lanes and validated transactions |
+| M4 | router/planner.ts, refine.ts, search.ts: reversible repairs, lexicographic preference, budgets and observable cancellation |
+| M5 | router/boundary.ts, compiler integration, drawio.ts, web.ts and CLI/browser/live tests: candidate integration and native-viewer acceptance before cutover |
+| M6 | router/access.ts, outer.ts, ports.ts, scene.ts, lanes.ts, geometry.ts, visibility.ts, search.ts, validate.ts and benchmark scripts: profiled caching, joint slot alignment, local repair and measured work controls |
+| M7 | layout/routing.ts, compiler.ts, layout/index.ts, config.ts, render files, web.ts, index.html, web.css, package files, tests and pages.yml: sole production pipeline, exact native encoding, dependency/mode removal, canonical browser/CLI acceptance; README.md, SKILL.md, layers.md and example.drawio: current usage and regenerated output |
+
+M0–M7 are complete. No required implementation milestone remains. The production build was restored, the generated example reviewed as a full actual-viewer SVG/PNG, and runtime/package/build inspection confirms removal of the legacy dependency and modes. Local system-package installation remains an environment setup limitation documented above; provisioned Chromium libraries allowed all browser and real-viewer validation to execute.
