@@ -2,12 +2,14 @@ import type { AstEdge, Point } from "../../model.js";
 import { isContainer, isRenderable } from "../../model.js";
 import { edgeMetrics } from "../../render/edge-metrics.js";
 import { EPS, hitsRect, inflate, overlap, segmentBounds, segments } from "./geometry.js";
+import { LaneReservations } from "./lanes.js";
+import { requiredPitch } from "./validate.js";
 import type { Scene, Segment } from "./types.js";
 
-export type VisibilityGraph = { xs: number[]; ys: number[]; clear(segment: Segment): boolean };
+export type VisibilityGraph = { minRun: number; xs: number[]; ys: number[]; clear(segment: Segment): boolean; turnAllowed(point: Point): boolean; cost(segment: Segment): number };
 
 /** Lazy orthogonal grid: obstacle projections plus movable support and outer tracks. */
-export function buildVisibility(scene: Scene, edge: AstEdge, terminals: readonly Point[], outerExpansion = 1): VisibilityGraph {
+export function buildVisibility(scene: Scene, edge: AstEdge, terminals: readonly Point[], outerExpansion = 1, reservations = new LaneReservations(scene)): VisibilityGraph {
     const width = edgeMetrics(edge).width;
     const padding = scene.policy.obstacleClearance + width / 2;
     const pitch = Math.max(scene.config.edgeSpacing, width + scene.policy.minVisibleGap);
@@ -31,10 +33,21 @@ export function buildVisibility(scene: Scene, edge: AstEdge, terminals: readonly
     const margin = Math.max(80, scene.policy.terminalRun + pitch) * outerExpansion;
     xs.add(scene.bounds.x - margin); xs.add(scene.bounds.x + scene.bounds.width + margin);
     ys.add(scene.bounds.y - margin); ys.add(scene.bounds.y + scene.bounds.height + margin);
+    for (const path of reservations.paths()) {
+        const other = scene.edgeById.get(path.edgeId)!;
+        const spacing = requiredPitch(scene, edge, other);
+        for (const p of path.points) for (const delta of [-spacing, 0, spacing]) { xs.add(p.x + delta); ys.add(p.y + delta); }
+    }
+    for (const endpoints of scene.reservations.endpoints.values()) for (const terminal of endpoints) {
+        xs.add(terminal.point.x); ys.add(terminal.point.y);
+    }
     const borders = scene.nodes.filter((n) => isContainer(n) && isRenderable(n)).flatMap((node) => segments([{ x: node.x, y: node.y }, { x: node.x + node.width, y: node.y }, { x: node.x + node.width, y: node.y + node.height }, { x: node.x, y: node.y + node.height }, { x: node.x, y: node.y }], node.id));
     return {
-        xs: [...xs].sort((a, b) => a - b), ys: [...ys].sort((a, b) => a - b),
+        minRun: pitch, xs: [...xs].sort((a, b) => a - b), ys: [...ys].sort((a, b) => a - b),
+        turnAllowed: (point) => reservations.turnAllowed(point, edge.id),
+        cost: (segment) => reservations.crossingCost(segment, edge.id),
         clear(segment) {
+            if (!reservations.clear(segment, edge.id)) return false;
             for (const obstacle of scene.queryObstacles(edge, inflate(segmentBounds(segment), padding))) if (hitsRect(segment, inflate(obstacle, padding))) return false;
             for (const border of borders) {
                 if (segment.horizontal !== border.horizontal) continue;

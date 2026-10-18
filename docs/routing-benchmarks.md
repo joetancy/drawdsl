@@ -62,3 +62,11 @@ Added dynamic side packing, horizontal-first candidate enumeration (including sa
 Twenty-one search/port tests pass. All sixteen explicit side pairs in a bounded obstacle scene agree on feasibility with an independent dense-lattice BFS that constructs its own graph and collision tests. Other tests cover stacked horizontal U paths, negative fractional placement, direct short paths, self-loops, blocked terminal access and the exact stroke/marker capacity examples. Every successful path passes the independent M1 validator. No production entry point has switched.
 
 Next: M3 allocates incident slots and passage lanes globally, rather than independently per edge. M4 then adds joint repair, complete-set scoring and cancellation acceptance. Defaults, provisional effort limits and performance targets remain unchanged. M1's full suite passed 131 tests before its commit.
+
+## M3 implementation report
+
+Added joint incident-slot packing (incoming and outgoing endpoints together, loops twice), global interval reservations shared by every obstacle view, early reservation of future terminal runs, stroke-aware lane support tracks, isolated-crossing checks, and atomic route transactions. Passage coordinates can be reused by disjoint intervals; a physical gap is not reserved for one edge. Slot and side choices remain reversible for M4. The old cleanup function is never applied to candidate output.
+
+Sixteen allocation tests pass, including the full mixed fan, repeated connections, exact seven-width-2/six-width-4 side capacities, marked capacity, shared gaps and bends, wide strokes, hidden layers, repeated loops, nested views, container endpoints and rollback. A fixed 80-unit passage carries six width-2 lines at pitch 10; adding a seventh routes outside the passage without moving any node. Impossible explicitly fixed side demand reports a capacity failure with an edge ID.
+
+The passage test exposed a shortest-path jog only three units long. Search state now tracks capped straight-run length in addition to incoming direction, so an invalid tiny jog cannot displace a valid outer detour. No geometry rule or release target was weakened. Next: M4 adds joint repair, horizontal-first complete-set scoring, deterministic limits and observable cancellation; production remains unchanged.

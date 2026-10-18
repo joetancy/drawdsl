@@ -19,7 +19,7 @@ export class Work {
     }
 }
 
-type Entry = { key: number; x: number; y: number; direction: number; cost: number; priority: number; serial: number };
+type Entry = { key: string; run: number; parent?: Entry; x: number; y: number; direction: number; cost: number; priority: number; serial: number };
 export class MinHeap<T> {
     private readonly items: T[] = [];
     constructor(private readonly less: (a: T, b: T) => boolean) {}
@@ -50,11 +50,11 @@ export async function search(graph: VisibilityGraph, start: Point, target: Point
     const startX = xs.indexOf(start.x); const startY = ys.indexOf(start.y);
     const targetX = xs.indexOf(target.x); const targetY = ys.indexOf(target.y);
     let serial = 0; let expansions = 0;
-    const key = (x: number, y: number, dir: number): number => (y * xs.length + x) * 4 + dir;
+    const key = (x: number, y: number, dir: number, run: number): string => `${y * xs.length + x}:${dir}:${run.toFixed(6)}`;
     const heap = new MinHeap<Entry>((a, b) => a.priority < b.priority || (a.priority === b.priority && (a.cost < b.cost || (a.cost === b.cost && a.serial < b.serial))));
-    const first = key(startX, startY, initialDirection);
-    const costs = new Map([[first, 0]]); const previous = new Map<number, number>();
-    heap.push({ key: first, x: startX, y: startY, direction: initialDirection, cost: 0, priority: distance(start, target), serial: serial++ });
+    const first = key(startX, startY, initialDirection, graph.minRun);
+    const costs = new Map([[first, 0]]);
+    heap.push({ key: first, run: graph.minRun, x: startX, y: startY, direction: initialDirection, cost: 0, priority: distance(start, target), serial: serial++ });
     const vectors = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
     work.stats.graphVertices += xs.length * ys.length;
     while (heap.size) {
@@ -63,12 +63,9 @@ export async function search(graph: VisibilityGraph, start: Point, target: Point
         if (costs.get(current.key) !== current.cost) continue;
         expansions++; work.stats.searchExpansions++;
         if (expansions > work.scene.policy.maxSearchExpansions) return undefined;
-        if (current.x === targetX && current.y === targetY && current.direction !== forbiddenFinalDirection) {
+        if (current.x === targetX && current.y === targetY && current.direction !== forbiddenFinalDirection && (current.direction === (forbiddenFinalDirection ^ 1) || current.run >= graph.minRun - 0.000001)) {
             const result: Point[] = [];
-            for (let k: number | undefined = current.key; k !== undefined; k = previous.get(k)) {
-                const coordinate = Math.floor(k / 4);
-                result.push({ x: xs[coordinate % xs.length]!, y: ys[Math.floor(coordinate / xs.length)]! });
-            }
+            for (let entry: Entry | undefined = current; entry; entry = entry.parent) result.push({ x: xs[entry.x]!, y: ys[entry.y]! });
             return simplify(result.reverse());
         }
         for (let direction = 0; direction < 4; direction++) {
@@ -81,11 +78,13 @@ export async function search(graph: VisibilityGraph, start: Point, target: Point
             const segment = { a, b, horizontal: direction < 2, edgeId: "search", index: 0 };
             work.stats.graphArcs++;
             if (!graph.clear(segment) || !allowed(segment)) continue;
-            const cost = current.cost + distance(a, b) + (direction === current.direction ? 0 : 10);
-            const next = key(x, y, direction);
+            if (direction !== current.direction && (current.run < graph.minRun - 0.000001 || !graph.turnAllowed(a))) continue;
+            const cost = current.cost + distance(a, b) + (direction === current.direction ? 0 : 10) + graph.cost(segment);
+            const run = Math.min(graph.minRun, (direction === current.direction ? current.run : 0) + distance(a, b));
+            const next = key(x, y, direction, run);
             if (cost >= (costs.get(next) ?? Infinity)) continue;
-            costs.set(next, cost); previous.set(next, current.key);
-            heap.push({ key: next, x, y, direction, cost, priority: cost + distance(b, target), serial: serial++ });
+            costs.set(next, cost);
+            heap.push({ key: next, run, parent: current, x, y, direction, cost, priority: cost + distance(b, target), serial: serial++ });
         }
     }
     return undefined;

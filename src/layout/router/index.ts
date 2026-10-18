@@ -17,3 +17,13 @@ export async function routeSingleEdge(nodes: readonly FlatLayoutNode[], edge: As
         throw error;
     } finally { options.onStats?.(stats); }
 }
+
+/** Candidate-only global allocation harness, pending repair and production gates. */
+export async function routeAllocated(nodes: readonly FlatLayoutNode[], edges: readonly AstEdge[], config: LayoutConfig, options: RoutingOptions = {}): Promise<Outcome> {
+    const { initialChoices, planAllocated } = await import("./planner.js");
+    const scene = createScene(nodes, edges, config); const stats = emptyStats();
+    try { return await planAllocated(scene, initialChoices(scene), new Work(scene, stats, options)); } catch (error) {
+        if (error instanceof WorkStopped) return { kind: error.kind, reason: error.message, stats };
+        throw error;
+    } finally { options.onStats?.(stats); }
+}

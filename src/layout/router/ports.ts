@@ -51,3 +51,37 @@ export function singleEdgeTerminals(scene: Scene, edge: AstEdge, sourceSide: Nod
     const target = packSide(scene, sideLength(b, targetSide), [metrics.targetFootprint]);
     return source && target ? [endpoint(scene, edge, true, sourceSide, source[0]!), endpoint(scene, edge, false, targetSide, target[0]!)] : undefined;
 }
+
+export type SideChoice = { source: NodeSide; target: NodeSide };
+export type Allocation = { ok: true; terminals: Map<string, [Endpoint, Endpoint]> } | { ok: false; edgeId: string; reason: string; proven: boolean };
+
+/** All incident endpoints, including loops, share one side-capacity calculation. */
+export function allocatePorts(scene: Scene, choices: ReadonlyMap<string, SideChoice>, reverseOrder = false): Allocation {
+    const groups = new Map<string, { edge: AstEdge; source: boolean; side: NodeSide; footprint: number; remote: number }[]>();
+    for (const edge of scene.edges) {
+        const choice = choices.get(edge.id)!;
+        for (const source of [true, false]) {
+            const id = source ? edge.source : edge.target; const side = source ? choice.source : choice.target;
+            const remote = scene.byId.get(source ? edge.target : edge.source)!;
+            const metrics = edgeMetrics(edge);
+            const key = `${id}\u0000${side}`;
+            const group = groups.get(key) ?? [];
+            group.push({ edge, source, side, footprint: source ? metrics.sourceFootprint : metrics.targetFootprint, remote: vertical(side) ? remote.x + remote.width / 2 : remote.y + remote.height / 2 });
+            groups.set(key, group);
+        }
+    }
+    const assigned = new Map<string, Endpoint[]>();
+    const pending = new Map<string, Endpoint[]>();
+    for (const [key, group] of [...groups].sort(([a], [b]) => a.localeCompare(b))) {
+        group.sort((a, b) => (reverseOrder ? -1 : 1) * (a.remote - b.remote || a.edge.declarationOrder - b.edge.declarationOrder || a.edge.id.localeCompare(b.edge.id) || Number(b.source) - Number(a.source)));
+        const first = group[0]!; const id = first.source ? first.edge.source : first.edge.target;
+        const positions = packSide(scene, sideLength(scene.byId.get(id)!, first.side), group.map((entry) => entry.footprint));
+        if (!positions) return { ok: false, edgeId: first.edge.id, reason: `Insufficient terminal capacity on ${id}:${first.side} for ${group.length} incident endpoints`, proven: group.every((entry) => (entry.source ? entry.edge.sourceSide : entry.edge.targetSide) === entry.side) };
+        const endpoints = group.map((entry, i) => endpoint(scene, entry.edge, entry.source, entry.side, positions[i]!));
+        pending.set(key, endpoints);
+        for (const terminal of endpoints) { const pair = assigned.get(terminal.edgeId) ?? []; pair[terminal.source ? 0 : 1] = terminal; assigned.set(terminal.edgeId, pair); }
+    }
+    scene.reservations.endpoints.clear();
+    for (const [key, endpoints] of pending) scene.reservations.endpoints.set(key, endpoints);
+    return { ok: true, terminals: new Map([...assigned].map(([id, pair]) => [id, pair as [Endpoint, Endpoint]])) };
+}
