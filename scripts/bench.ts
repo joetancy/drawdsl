@@ -15,7 +15,7 @@ if (!Number.isInteger(runs) || runs < 1) throw new Error("ROUTING_BENCH_RUNS mus
 const fixtures = [
     ...[25, 100, 300].map((resources) => ({ name: `retained-${resources}`, source: makeDsl(resources, 42), resources, seed: 42 })),
     ...await Promise.all(["example", "flows"].map(async (name) => ({ name, source: await readFile(new URL(`../examples/${name}.drawdsl`, import.meta.url), "utf8"), resources: undefined, seed: undefined }))),
-    ...await Promise.all(["mixed-fan", "width-2-capacity", "width-4-capacity", "repeated", "narrow-passage", "nested", "impossible-demand"].map(async (name) => ({ name, source: await readFile(new URL(`../tests/fixtures/routing/${name}.drawdsl`, import.meta.url), "utf8"), resources: undefined, seed: undefined }))),
+    ...await Promise.all(["mixed-fan", "width-2-capacity", "width-4-capacity", "repeated", "narrow-passage", "nested", "regressions/automatic-capacity", "impossible-demand"].map(async (name) => ({ name, source: await readFile(new URL(`../tests/fixtures/routing/${name}.drawdsl`, import.meta.url), "utf8"), resources: undefined, seed: undefined }))),
 ];
 const results = [];
 for (const fixture of fixtures) {

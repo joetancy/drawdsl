@@ -7,6 +7,7 @@ import { positionDocument } from "../src/layout/placement.js";
 import { routeScene, routeSingleEdge } from "../src/layout/router/index.js";
 import { createScene } from "../src/layout/router/scene.js";
 import { initialChoices, planAllocated, planScene } from "../src/layout/router/planner.js";
+import { portCapacityConflicts } from "../src/layout/router/ports.js";
 import { Work } from "../src/layout/router/search.js";
 import { emptyStats, ROUTING_POLICY } from "../src/layout/router/types.js";
 import { validatePaths } from "../src/layout/router/validate.js";
@@ -101,3 +102,44 @@ for (const name of ["explicit-sides", "narrow-passage"]) {
         } else assert.ok(["search-exhausted", "budget-exceeded"].includes(result.kind));
     });
 }
+
+test("five marked AWS endpoints with hidden flows use measured side capacity and one vertical fallback", async () => {
+    const source = await readFile(new URL("fixtures/routing/regressions/automatic-capacity.drawdsl", import.meta.url), "utf8");
+    const ast = parseDsl(source); const nodes = positionDocument(ast);
+    const scene = createScene(nodes, ast.edges, ast.layout); const before = structuredClone(nodes);
+    assert.ok(portCapacityConflicts(scene, initialChoices(scene)).length, "78-unit sides with markers and pitch 24 must not use a six-endpoint heuristic");
+    const result = await routeScene(nodes, ast.edges, ast.layout);
+    assert.equal(result.kind, "ok", result.kind === "ok" ? "" : result.reason);
+    if (result.kind !== "ok") return;
+    assert.equal(result.paths.length, 5);
+    assert.equal(solutionScore(scene, result.paths)[0], 1, "keep the four endpoints that fit on left/right horizontal");
+    assert.equal(result.stats.verticalFallbacks.length, 1);
+    assert.deepEqual(validatePaths(scene, result.paths), []);
+    assert.deepEqual(nodes, before);
+    for (const layer of ast.layers) layer.visible = !layer.visible;
+    const toggled = await routeScene(nodes, ast.edges, ast.layout);
+    assert.equal(toggled.kind, "ok");
+    if (toggled.kind === "ok") assert.deepEqual(toggled.paths, result.paths);
+});
+
+for (const [count, verticalEndpoints] of [[5, 0], [7, 1], [8, 2], [10, 4]] as const) {
+    test(`joint capacity repair routes ${count} marked endpoints with ${verticalEndpoints} automatic vertical endpoints`, async () => {
+        const ast = parseDsl(["core:box hub", ...Array.from({ length: count }, (_, i) => `core:box n${i}`), ...Array.from({ length: count }, (_, i) => `n${i} <--> hub`)].join("\n"));
+        const nodes = positionDocument(ast); const scene = createScene(nodes, ast.edges, ast.layout);
+        const result = await routeScene(nodes, ast.edges, ast.layout);
+        assert.equal(result.kind, "ok", result.kind === "ok" ? "" : result.reason);
+        if (result.kind !== "ok") return;
+        assert.equal(solutionScore(scene, result.paths)[0], verticalEndpoints);
+        assert.equal(result.paths.length, count);
+        assert.deepEqual(validatePaths(scene, result.paths), []);
+        if (verticalEndpoints) assert.ok(result.stats.verticalFallbacks.every((fallback) => fallback.reason.includes("Horizontal alternatives")));
+    });
+}
+
+test("capacity repair never changes fixed sides or weakens marker spacing", async () => {
+    const ast = parseDsl(["core:box hub", ...Array.from({ length: 5 }, (_, i) => `core:box n${i}`), ...Array.from({ length: 5 }, (_, i) => `n${i} --> R:hub`)].join("\n"));
+    const result = await routeScene(positionDocument(ast), ast.edges, ast.layout);
+    assert.equal(result.kind, "blocked");
+    if (result.kind === "blocked") assert.match(result.reason, /hub:right.*5 incident endpoints/);
+    assert.ok(!("paths" in result));
+});

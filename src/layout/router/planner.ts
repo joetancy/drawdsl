@@ -1,5 +1,5 @@
 import { accessConflicts, automaticEndpoint } from "./access.js";
-import { allocatePorts, singleEdgeTerminals, escape, packSide, sideLength, sideCandidates, vertical, type SideChoice } from "./ports.js";
+import { allocatePorts, portCapacityConflicts, singleEdgeTerminals, escape, packSide, sideLength, sideCandidates, vertical, type SideChoice } from "./ports.js";
 import { LaneReservations } from "./lanes.js";
 import { routeTerminals } from "./single.js";
 import type { Work } from "./search.js";
@@ -91,16 +91,13 @@ export async function planScene(scene: Scene, work: Work): Promise<Outcome> {
         const choice = candidate.choices.get(edge.id)!;
         return total + Number(!edge.sourceSide && vertical(choice.source)) + Number(!edge.targetSide && vertical(choice.target));
     }, 0);
-    const demand = (candidate: Candidate) => {
-        const counts = new Map<string, number>();
-        for (const edge of scene.edges) {
-            const choice = candidate.choices.get(edge.id)!;
-            for (const [id, side] of [[edge.source, choice.source], [edge.target, choice.target]] as const) {
-                const group = `${id}:${side}`; counts.set(group, (counts.get(group) ?? 0) + 1);
-            }
-        }
-        return [...counts.values()].reduce((sum, count) => sum + Math.max(0, count - 6), 0);
+    const capacityCache = new WeakMap<Candidate, ReturnType<typeof portCapacityConflicts>>();
+    const capacity = (candidate: Candidate) => {
+        let conflicts = capacityCache.get(candidate);
+        if (!conflicts) { conflicts = portCapacityConflicts(scene, candidate.choices); capacityCache.set(candidate, conflicts); }
+        return conflicts;
     };
+    const demand = (candidate: Candidate) => capacity(candidate).reduce((sum, conflict) => sum + conflict.excess, 0);
     const pressureCache = new Map<string, number>();
     const pressure = (candidate: Candidate): number => scene.edges.reduce((sum, edge) => {
         const choice = candidate.choices.get(edge.id)!; const cacheKey = `${edge.id}:${choice.source}:${choice.target}`;
@@ -136,6 +133,39 @@ export async function planScene(scene: Scene, work: Work): Promise<Outcome> {
             result.push({ ...candidate, choices, rank: blockers.includes(edge.id) ? 1 : 3 });
         }
         return result;
+    };
+    // Capacity can require changing several incident endpoints together. Search
+    // these joint assignments before the final routing round, after horizontal
+    // alternatives have been explored. Only strictly decreasing capacity
+    // pressure is retained; side selectors remain fixed and effort is counted.
+    const repairCapacity = async (seeds: readonly Candidate[]): Promise<Candidate[]> => {
+        let frontier = [...seeds]; const complete: Candidate[] = []; const seen = new Set(frontier.map(key));
+        const compare = (a: Candidate, b: Candidate) => penalty(a) - penalty(b) || demand(a) - demand(b) || key(a).localeCompare(key(b));
+        for (let pass = 0; pass < scene.policy.maxPortRepairPasses && frontier.length; pass++) {
+            const next: Candidate[] = [];
+            for (const candidate of frontier.sort(compare).slice(0, scene.policy.maxCandidatesPerRound)) {
+                const conflict = capacity(candidate)[0];
+                if (!conflict) { complete.push(candidate); continue; }
+                for (const endpoint of conflict.endpoints) {
+                    if (endpoint.source ? endpoint.edge.sourceSide : endpoint.edge.targetSide) continue;
+                    for (const side of ["right", "left", "top", "bottom"] as const) {
+                        if (side === conflict.side) continue;
+                        await work.checkpoint(scene.edges.length + scene.nodes.length);
+                        const choices = new Map(candidate.choices);
+                        const previous = choices.get(endpoint.edge.id)!;
+                        choices.set(endpoint.edge.id, { ...previous, [endpoint.source ? "source" : "target"]: side });
+                        const alternative = { ...candidate, choices };
+                        const identity = key(alternative);
+                        if (seen.has(identity)) continue;
+                        seen.add(identity);
+                        if (demand(alternative) >= demand(candidate) - scene.policy.epsilon) continue;
+                        if (!capacity(alternative).length) complete.push(alternative); else next.push(alternative);
+                    }
+                }
+            }
+            frontier = next;
+        }
+        return complete.sort(compare).slice(0, scene.policy.maxCandidatesPerRound);
     };
     try {
         // Resolve local terminal-access congestion across both horizontal sides
@@ -186,8 +216,9 @@ export async function planScene(scene: Scene, work: Work): Promise<Outcome> {
             // Keep vertical candidates until the final repair round, after bounded horizontal exploration.
             beam = [...next, ...beam.filter((candidate) => !visited.has(key(candidate)))];
             if (round === scene.policy.maxRepairRounds - 2 && beam.length) {
-                const horizontal = beam.filter((candidate) => penalty(candidate) === 0).slice(0, Math.max(1, scene.policy.maxCandidatesPerRound >> 1));
-                const fallback = beam.filter((candidate) => penalty(candidate) > 0).sort((a, b) => penalty(a) - penalty(b) || pressure(a) - pressure(b) || demand(a) - demand(b) || a.rank - b.rank || key(a).localeCompare(key(b))).slice(0, scene.policy.maxCandidatesPerRound - horizontal.length);
+                const horizontal = beam.filter((candidate) => penalty(candidate) === 0).sort((a, b) => demand(a) - demand(b) || a.rank - b.rank || key(a).localeCompare(key(b))).slice(0, Math.max(1, scene.policy.maxCandidatesPerRound >> 1));
+                const joint = await repairCapacity(horizontal.filter((candidate) => capacity(candidate).length));
+                const fallback = [...joint, ...beam.filter((candidate) => penalty(candidate) > 0)].filter((candidate) => capacity(candidate).length === 0).sort((a, b) => penalty(a) - penalty(b) || pressure(a) - pressure(b) || a.rank - b.rank || key(a).localeCompare(key(b))).slice(0, scene.policy.maxCandidatesPerRound - horizontal.length);
                 beam = [...horizontal, ...fallback];
             }
         }

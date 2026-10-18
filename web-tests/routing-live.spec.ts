@@ -16,6 +16,7 @@ test("native viewer preserves validated paths, nested bounds and hidden layers",
     await page.goto("./#dsl=core%3Abox%20starter");
     await expect(page.locator("#preview-status")).toHaveText("Up to date", { timeout: 60_000 });
     const extra: Record<string, string> = {
+        "automatic-capacity": await readFile("tests/fixtures/routing/regressions/automatic-capacity.drawdsl", "utf8"),
         example: await readFile("examples/example.drawdsl", "utf8"),
         flows: await readFile("examples/flows.drawdsl", "utf8"),
         "labels-and-styles": 'core:box a "API"\ncore:box b "Store"\nlayer requests "Requests" [color=#2563EB, width=3] {\n a <--> b : Request & response\n}\nlayer hidden "Events" [visible=false] {\n a -.-> b [color=#15803D, width=2] : Notify\n}',

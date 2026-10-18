@@ -57,9 +57,9 @@ export function singleEdgeTerminals(scene: Scene, edge: AstEdge, sourceSide: Nod
 export type SideChoice = { source: NodeSide; target: NodeSide };
 export type Allocation = { ok: true; terminals: Map<string, [Endpoint, Endpoint]> } | { ok: false; edgeId: string; reason: string; proven: boolean };
 
-/** All incident endpoints, including loops, share one side-capacity calculation. */
-export function allocatePorts(scene: Scene, choices: ReadonlyMap<string, SideChoice>, reverseOrder = false, slotVariant = 0): Allocation {
-    const groups = new Map<string, { edge: AstEdge; source: boolean; side: NodeSide; footprint: number; remote: number }[]>();
+type PortDemand = { edge: AstEdge; source: boolean; side: NodeSide; footprint: number; remote: number };
+function groupPorts(scene: Scene, choices: ReadonlyMap<string, SideChoice>): Map<string, PortDemand[]> {
+    const groups = new Map<string, PortDemand[]>();
     for (const edge of scene.edges) {
         const choice = choices.get(edge.id)!;
         for (const source of [true, false]) {
@@ -72,10 +72,29 @@ export function allocatePorts(scene: Scene, choices: ReadonlyMap<string, SideCho
             groups.set(key, group);
         }
     }
+    return groups;
+}
+const portOrder = (a: PortDemand, b: PortDemand): number => a.remote - b.remote || a.edge.declarationOrder - b.edge.declarationOrder || a.edge.id.localeCompare(b.edge.id) || Number(b.source) - Number(a.source);
+
+/** Marker-aware capacity pressure uses the same endpoint order as allocation. */
+export function portCapacityConflicts(scene: Scene, choices: ReadonlyMap<string, SideChoice>) {
+    return [...groupPorts(scene, choices)].sort(([a], [b]) => a.localeCompare(b)).flatMap(([, group]) => {
+        group.sort(portOrder);
+        const first = group[0]!; const nodeId = first.source ? first.edge.source : first.edge.target;
+        const length = sideLength(scene.byId.get(nodeId)!, first.side);
+        const required = 2 * scene.policy.cornerClearance + first.footprint / 2 + group.at(-1)!.footprint / 2
+            + group.slice(1).reduce((sum, endpoint, i) => sum + Math.max(scene.config.edgeSpacing, (group[i]!.footprint + endpoint.footprint) / 2 + scene.policy.minVisibleGap), 0);
+        return required > length + scene.policy.epsilon ? [{ nodeId, side: first.side, excess: required - length, endpoints: group }] : [];
+    });
+}
+
+/** All incident endpoints, including loops, share one side-capacity calculation. */
+export function allocatePorts(scene: Scene, choices: ReadonlyMap<string, SideChoice>, reverseOrder = false, slotVariant = 0): Allocation {
+    const groups = groupPorts(scene, choices);
     const assigned = new Map<string, Endpoint[]>();
     const pending = new Map<string, Endpoint[]>();
     for (const [key, group] of [...groups].sort(([a], [b]) => a.localeCompare(b))) {
-        group.sort((a, b) => (reverseOrder ? -1 : 1) * (a.remote - b.remote || a.edge.declarationOrder - b.edge.declarationOrder || a.edge.id.localeCompare(b.edge.id) || Number(b.source) - Number(a.source)));
+        group.sort((a, b) => (reverseOrder ? -1 : 1) * portOrder(a, b));
         const first = group[0]!; const id = first.source ? first.edge.source : first.edge.target;
         const positions = packSide(scene, sideLength(scene.byId.get(id)!, first.side), group.map((entry) => entry.footprint));
         if (!positions) return { ok: false, edgeId: first.edge.id, reason: `Insufficient terminal capacity on ${id}:${first.side} for ${group.length} incident endpoints`, proven: group.every((entry) => (entry.source ? entry.edge.sourceSide : entry.edge.targetSide) === entry.side) };

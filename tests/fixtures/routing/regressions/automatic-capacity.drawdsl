@@ -1,0 +1,16 @@
+edge-spacing 24
+aws:lambda hub "Shared service"
+aws:lambda n0
+aws:lambda n1
+aws:lambda n2
+aws:lambda n3
+aws:lambda n4
+layer incoming [width=2] {
+    n0 --> hub
+    n1 --> hub
+    n2 --> hub
+}
+layer hidden [width=2, visible=false] {
+    n3 --> hub
+    n4 --> hub
+}
