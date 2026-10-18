@@ -1,0 +1,80 @@
+{
+  "paths": [
+    {
+      "id": "edge:1:a:b",
+      "points": [
+        {
+          "x": 120,
+          "y": 75
+        },
+        {
+          "x": 160,
+          "y": 75
+        },
+        {
+          "x": 160,
+          "y": 26.5
+        },
+        {
+          "x": 320,
+          "y": 26.5
+        },
+        {
+          "x": 320,
+          "y": 68
+        },
+        {
+          "x": 360,
+          "y": 68
+        }
+      ],
+      "native": 1,
+      "label": "Request &amp; response",
+      "renderedLabel": "Request & response",
+      "parent": "layer:requests",
+      "style": "edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startSize=6;endSize=6;strokeWidth=3;strokeColor=#2563EB;endArrow=block;endFill=1;startArrow=block;startFill=1;dashed=0;exitX=1.000000000000;exitY=0.437500000000;exitPerimeter=1;entryX=0.000000000000;entryY=0.350000000000;entryPerimeter=1;"
+    },
+    {
+      "id": "edge:2:a:b",
+      "points": [
+        {
+          "x": 120,
+          "y": 93
+        },
+        {
+          "x": 360,
+          "y": 92.99999999999999
+        }
+      ],
+      "native": 1,
+      "label": "Notify",
+      "renderedLabel": "Notify",
+      "parent": "layer:hidden",
+      "style": "edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startSize=6;endSize=6;strokeWidth=2;strokeColor=#15803D;endArrow=block;endFill=1;startArrow=none;startFill=0;dashed=1;exitX=1.000000000000;exitY=0.662500000000;exitPerimeter=1;entryX=0.000000000000;entryY=0.662500000000;entryPerimeter=1;"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "a",
+      "x": 40,
+      "y": 40,
+      "width": 80,
+      "height": 80
+    },
+    {
+      "id": "b",
+      "x": 360,
+      "y": 40,
+      "width": 80,
+      "height": 80
+    }
+  ],
+  "stored": [
+    "{\"x\":0,\"y\":0,\"width\":0,\"height\":0,\"relative\":1,\"points\":[{\"x\":160,\"y\":75},{\"x\":160,\"y\":26.5},{\"x\":320,\"y\":26.5},{\"x\":320,\"y\":68}]}",
+    "{\"x\":0,\"y\":0,\"width\":0,\"height\":0,\"relative\":1}"
+  ],
+  "after": [
+    "{\"x\":0,\"y\":0,\"width\":0,\"height\":0,\"relative\":1,\"points\":[{\"x\":160,\"y\":75},{\"x\":160,\"y\":26.5},{\"x\":320,\"y\":26.5},{\"x\":320,\"y\":68}]}",
+    "{\"x\":0,\"y\":0,\"width\":0,\"height\":0,\"relative\":1}"
+  ]
+}

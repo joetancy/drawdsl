@@ -1,0 +1,73 @@
+{
+  "paths": [
+    {
+      "id": "edge:1:a:a",
+      "points": [
+        {
+          "x": 120,
+          "y": 65
+        },
+        {
+          "x": 160,
+          "y": 65
+        },
+        {
+          "x": 160,
+          "y": 75
+        },
+        {
+          "x": 120,
+          "y": 75
+        }
+      ],
+      "native": 1,
+      "label": "",
+      "renderedLabel": "",
+      "parent": "layer:connections",
+      "style": "edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startSize=6;endSize=6;strokeWidth=1;endArrow=none;endFill=0;startArrow=none;startFill=0;dashed=0;exitX=1.000000000000;exitY=0.312500000000;exitPerimeter=1;entryX=1.000000000000;entryY=0.437500000000;entryPerimeter=1;"
+    },
+    {
+      "id": "edge:2:a:a",
+      "points": [
+        {
+          "x": 120,
+          "y": 85
+        },
+        {
+          "x": 160,
+          "y": 85
+        },
+        {
+          "x": 160,
+          "y": 95
+        },
+        {
+          "x": 120,
+          "y": 95
+        }
+      ],
+      "native": 1,
+      "label": "",
+      "renderedLabel": "",
+      "parent": "layer:connections",
+      "style": "edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startSize=6;endSize=6;strokeWidth=1;endArrow=none;endFill=0;startArrow=none;startFill=0;dashed=0;exitX=1.000000000000;exitY=0.562500000000;exitPerimeter=1;entryX=1.000000000000;entryY=0.687500000000;entryPerimeter=1;"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "a",
+      "x": 40,
+      "y": 40,
+      "width": 80,
+      "height": 80
+    }
+  ],
+  "stored": [
+    "{\"x\":0,\"y\":0,\"width\":0,\"height\":0,\"relative\":1,\"points\":[{\"x\":160,\"y\":65},{\"x\":160,\"y\":75}]}",
+    "{\"x\":0,\"y\":0,\"width\":0,\"height\":0,\"relative\":1,\"points\":[{\"x\":160,\"y\":85},{\"x\":160,\"y\":95}]}"
+  ],
+  "after": [
+    "{\"x\":0,\"y\":0,\"width\":0,\"height\":0,\"relative\":1,\"points\":[{\"x\":160,\"y\":65},{\"x\":160,\"y\":75}]}",
+    "{\"x\":0,\"y\":0,\"width\":0,\"height\":0,\"relative\":1,\"points\":[{\"x\":160,\"y\":85},{\"x\":160,\"y\":95}]}"
+  ]
+}

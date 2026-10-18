@@ -1,12 +1,12 @@
 import { isRenderable, type FlatLayoutNode, type Point } from "../../model.js";
+import { LEGACY_GEOMETRY_PRECISION, type GeometryPrecision } from "../../render/geometry-policy.js";
 import { createScene } from "./scene.js";
 import type { CompletePath, Scene } from "./types.js";
 
-const coordinate = (value: number): number => Number(value.toFixed(2));
-const fraction = (value: number): number => Number(Math.max(0, Math.min(1, value)).toFixed(4));
-
 /** Reconstruct exactly the coordinates emitted by drawio.ts, including nesting. */
-export function serializedGeometry(scene: Scene, paths: readonly CompletePath[]): { scene: Scene; paths: CompletePath[] } {
+export function serializedGeometry(scene: Scene, paths: readonly CompletePath[], precision: GeometryPrecision = LEGACY_GEOMETRY_PRECISION): { scene: Scene; paths: CompletePath[] } {
+    const coordinate = (value: number): number => Number(value.toFixed(precision.coordinateDigits));
+    const fraction = (value: number): number => Number(Math.max(0, Math.min(1, value)).toFixed(precision.attachmentDigits));
     const converted = new Map<string, FlatLayoutNode>();
     const convert = (node: FlatLayoutNode): FlatLayoutNode => {
         const cached = converted.get(node.id);

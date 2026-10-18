@@ -23,6 +23,7 @@ export async function planAllocated(scene: Scene, choices: ReadonlyMap<string, S
     if (!allocation.ok) return { kind: allocation.proven ? "blocked" : "search-exhausted", edgeId: allocation.edgeId, reason: allocation.reason, stats: work.stats };
     const lanes = new LaneReservations(scene);
     for (const edge of order) {
+        work.edgeId = edge.id;
         await work.checkpoint();
         const pair = allocation.terminals.get(edge.id)!;
         const path = await routeTerminals(scene, edge, ...pair, work, lanes);
@@ -128,7 +129,7 @@ export async function planScene(scene: Scene, work: Work): Promise<Outcome> {
         }
     } catch (error) {
         if (!(error instanceof WorkStopped)) throw error;
-        if (error.kind === "cancelled" || !best) return { kind: error.kind, reason: error.message, stats: work.stats };
+        if (error.kind === "cancelled" || !best) return { kind: error.kind, reason: error.message, edgeId: error.edgeId, stats: work.stats };
         work.stats.refinementStopped = error.message;
     }
     if (best) {

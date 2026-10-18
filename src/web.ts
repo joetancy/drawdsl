@@ -2,6 +2,7 @@ import "./web.css";
 import skillText from "../SKILL.md?raw";
 import starter from "../examples/example.drawdsl?raw";
 import { initRouter } from "./layout/libavoid.js";
+import type { CompileOptions } from "./layout/router/compiler.js";
 import { compileDrawDsl } from "./compiler.js";
 import { parseDsl } from "./parser.js";
 import { formatDsl } from "./formatter.js";
@@ -14,6 +15,8 @@ import { EditorView } from "@codemirror/view";
 import { editorExtensions } from "./editor.js";
 import { LayerPreview } from "./layer-preview.js";
 import type { createCollaborationSession } from "./collaboration/collaboration.js";
+
+type TestCompiler = (source: string, options: CompileOptions, compile: (source: string, options: CompileOptions) => Promise<string>) => Promise<string>;
 
 const source = document.querySelector<HTMLDivElement>("#source")!;
 const collaborateButton = document.querySelector<HTMLButtonElement>("#collaborate")!;
@@ -129,7 +132,7 @@ function ensureLineVisible(fullLine: number): void {
     const region = foldRegions.find((candidate) => candidate.start < fullLine && fullLine <= candidate.end);
     if (region) view.dispatch({ effects: unfoldEffect.of({ from: view.state.doc.line(region.start + 1).to, to: view.state.doc.line(region.end + 1).to }) });
 }
-const routerReady = initRouter(new URL("../node_modules/libavoid-js/dist/libavoid.wasm", import.meta.url).href);
+const routerReady = import.meta.env.MODE === "routing-candidate" ? Promise.resolve() : initRouter(new URL("../node_modules/libavoid-js/dist/libavoid.wasm", import.meta.url).href);
 routerReady.catch(() => {});
 const viewerReady = new Promise<void>((resolve, reject) => {
     const script = document.createElement("script");
@@ -139,6 +142,8 @@ const viewerReady = new Promise<void>((resolve, reject) => {
     document.head.append(script);
 });
 viewerReady.catch(() => {});
+let routingController: AbortController | undefined;
+let routingJob = 0;
 let sourceRevision = 0;
 let renderedRevision = -1;
 let debounce: ReturnType<typeof setTimeout>;
@@ -326,6 +331,7 @@ function updateEditor(): void {
 }
 
 function markSourceChanged(): void {
+    routingController?.abort();
     sourceRevision += 1;
     // Current source has no successful output yet; keep the last preview but
     // prevent exporting stale XML as if it were current.
@@ -338,16 +344,29 @@ function showPreview(xml: string): void {
 }
 
 async function render(): Promise<void> {
+    routingController?.abort();
+    const controller = new AbortController();
+    routingController = controller;
+    const job = ++routingJob;
     const seen = sourceRevision;
+    const current = () => job === routingJob && seen === sourceRevision;
     const src = showingXml ? dslSource : getEditorFull();
     setPreviewStatus("Updating preview…", "info", true);
     try {
         await routerReady;
-        if (seen !== sourceRevision) return;
-        const xml = await compileDrawDsl(src, beautifyRoutes.checked ? "beautiful" : "fast", (milliseconds) => {
-            if (seen === sourceRevision) routingTime.textContent = `Edge routing: ${milliseconds.toFixed(1)} ms`;
-        });
-        if (seen !== sourceRevision) return;
+        if (!current()) return;
+        const onRoutingTime = (milliseconds: number) => {
+            if (current()) routingTime.textContent = `Edge routing: ${milliseconds.toFixed(1)} ms`;
+        };
+        let xml: string;
+        if (import.meta.env.MODE === "routing-candidate") {
+            const { compileCandidateDrawDsl } = await import("./layout/router/compiler.js");
+            const options = { signal: controller.signal, onRoutingTime };
+            // Race injection exists only in this internal test build.
+            const injected = (window as Window & { __drawdslRoutingTestCompile?: TestCompiler }).__drawdslRoutingTestCompile;
+            xml = injected ? await injected(src, options, compileCandidateDrawDsl) : await compileCandidateDrawDsl(src, options);
+        } else xml = await compileDrawDsl(src, beautifyRoutes.checked ? "beautiful" : "fast", onRoutingTime);
+        if (!current()) return;
         latestXml = xml;
         lastGoodXml = xml;
         lastGoodSource = src;
@@ -361,13 +380,13 @@ async function render(): Promise<void> {
         try {
             await viewerReady;
         } catch (viewerError) {
-            if (seen !== sourceRevision) return;
+            if (!current()) return;
             showPreviewFallback("Could not load diagram viewer", "Your diagram compiled. Open the XML view or download the .drawio file.");
             setPreviewStatus("Viewer unavailable · XML is ready", "warning");
             setStatus(viewerError instanceof Error ? viewerError.message : String(viewerError), "warning");
             return;
         }
-        if (seen !== sourceRevision) return;
+        if (!current()) return;
 
         showPreview(xml);
         renderedRevision = seen;
@@ -376,7 +395,7 @@ async function render(): Promise<void> {
         if (!savedFailed) setStatus("");
         setErrorLine(undefined);
     } catch (error) {
-        if (seen !== sourceRevision) return;
+        if (!current()) return;
         copyXml.disabled = true;
         downloadDrawio.disabled = true;
         xmlToggle.disabled = !lastGoodXml;

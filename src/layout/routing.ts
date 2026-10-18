@@ -548,3 +548,7 @@ export async function captureRawRoutes(nodes: FlatLayoutNode[], edges: AstEdge[]
         return { ...edge, points: route?.bendPoints ?? [], sourcePoint: route?.sourcePoint, targetPoint: route?.targetPoint };
     });
 }
+
+// Internal candidate injection; normal callers continue to use routeDiagram.
+export { routeCandidateDiagram } from "./router/boundary.js";
+export type { RoutingOptions, RoutingStats } from "./router/types.js";

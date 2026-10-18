@@ -1,4 +1,5 @@
-import { edgeMetrics } from "./edge-metrics.js";
+import { ROUTED_GEOMETRY_PRECISION, LEGACY_GEOMETRY_PRECISION, type GeometryPrecision } from "./geometry-policy.js";
+import { DEFAULT_MARKER_SIZE, edgeMetrics } from "./edge-metrics.js";
 import { CONNECTIONS_LAYER_ID, isRenderable, type AstLayer, type FlatLayoutNode, type NodeSide, type Point, type RoutedEdge } from "../model.js";
 
 function xmlEscape(value: string): string {
@@ -34,7 +35,9 @@ function nodeStyle(node: FlatLayoutNode): string {
     return styleString(["sketch=0", "outlineConnect=0", "fontColor=#232F3E", "gradientColor=none", `fillColor=${drawio.fill ?? "#527FFF"}`, `strokeColor=${drawio.stroke ?? "#ffffff"}`, "dashed=0", "verticalLabelPosition=bottom", "verticalAlign=top", "align=center", "html=1", "fontSize=12", "fontStyle=0", "aspect=fixed", "pointerEvents=1", `shape=${drawio.shape}`, ...(drawio.resIcon ? [`resIcon=${drawio.resIcon}`] : []), ...(drawio.styles ?? [])]);
 }
 
-function attachment(prefix: "exit" | "entry", point: Point | undefined, node: FlatLayoutNode | undefined, side?: NodeSide): string[] {
+export type DrawioRenderOptions = { explicitRouting?: boolean };
+
+function attachment(prefix: "exit" | "entry", point: Point | undefined, node: FlatLayoutNode | undefined, side?: NodeSide, precision: GeometryPrecision = LEGACY_GEOMETRY_PRECISION): string[] {
     if (!node) return [];
     const clamp = (value: number): number => Math.max(0, Math.min(1, value));
     const sidePoint = side === "top" ? { x: 0.5, y: 0 }
@@ -43,20 +46,22 @@ function attachment(prefix: "exit" | "entry", point: Point | undefined, node: Fl
                 : side === "left" ? { x: 0, y: 0.5 }
                     : undefined;
     if (!sidePoint && !point) return [];
-    const x = (point ? clamp((point.x - node.x) / node.width) : sidePoint!.x).toFixed(4);
-    const y = (point ? clamp((point.y - node.y) / node.height) : sidePoint!.y).toFixed(4);
+    const x = (point ? clamp((point.x - node.x) / node.width) : sidePoint!.x).toFixed(precision.attachmentDigits);
+    const y = (point ? clamp((point.y - node.y) / node.height) : sidePoint!.y).toFixed(precision.attachmentDigits);
     return [`${prefix}X=${x}`, `${prefix}Y=${y}`, `${prefix}Perimeter=1`];
 }
 
-function edgeStyle(edge: RoutedEdge, nodes: Map<string, FlatLayoutNode>): string {
+function edgeStyle(edge: RoutedEdge, nodes: Map<string, FlatLayoutNode>, options: DrawioRenderOptions): string {
+    const precision = options.explicitRouting ? ROUTED_GEOMETRY_PRECISION : LEGACY_GEOMETRY_PRECISION;
     const { operator } = edge;
     const directed = operator === "-->" || operator === "-.->" || operator === "<-->" || operator === "<-.->";
     const bidirectional = operator === "<-->" || operator === "<-.->";
     const dashed = operator === "-.->" || operator === "-.-" || operator === "<-.->";
-    return styleString(["edgeStyle=orthogonalEdgeStyle", "rounded=0", "orthogonalLoop=1", "jettySize=auto", "html=1", `strokeWidth=${edgeMetrics(edge).width}`, ...(edge.color ? [`strokeColor=${edge.color}`] : []), `endArrow=${directed ? "block" : "none"}`, `endFill=${directed ? "1" : "0"}`, `startArrow=${bidirectional ? "block" : "none"}`, `startFill=${bidirectional ? "1" : "0"}`, `dashed=${dashed ? "1" : "0"}`, ...attachment("exit", edge.sourcePoint, nodes.get(edge.source), edge.sourceSide), ...attachment("entry", edge.targetPoint, nodes.get(edge.target), edge.targetSide)]);
+    return styleString(["edgeStyle=orthogonalEdgeStyle", "rounded=0", "orthogonalLoop=1", "jettySize=auto", "html=1", ...(options.explicitRouting ? [`startSize=${DEFAULT_MARKER_SIZE}`, `endSize=${DEFAULT_MARKER_SIZE}`] : []), `strokeWidth=${edgeMetrics(edge).width}`, ...(edge.color ? [`strokeColor=${edge.color}`] : []), `endArrow=${directed ? "block" : "none"}`, `endFill=${directed ? "1" : "0"}`, `startArrow=${bidirectional ? "block" : "none"}`, `startFill=${bidirectional ? "1" : "0"}`, `dashed=${dashed ? "1" : "0"}`, ...attachment("exit", edge.sourcePoint, nodes.get(edge.source), edge.sourceSide, precision), ...attachment("entry", edge.targetPoint, nodes.get(edge.target), edge.targetSide, precision)]);
 }
 
-export function renderMxGraphModel(nodes: FlatLayoutNode[], edges: RoutedEdge[], layers: readonly AstLayer[] = [], source?: string): string {
+export function renderMxGraphModel(nodes: FlatLayoutNode[], edges: RoutedEdge[], layers: readonly AstLayer[] = [], source?: string, options: DrawioRenderOptions = {}): string {
+    const precision = options.explicitRouting ? ROUTED_GEOMETRY_PRECISION : LEGACY_GEOMETRY_PRECISION;
     const connectionLayers = [...layers];
     if (!connectionLayers.some((layer) => layer.id === CONNECTIONS_LAYER_ID)) {
         connectionLayers.unshift({ id: CONNECTIONS_LAYER_ID, label: "Connections", visible: true, declarationOrder: -1 });
@@ -89,14 +94,14 @@ export function renderMxGraphModel(nodes: FlatLayoutNode[], edges: RoutedEdge[],
         const x = parentNode ? node.x - parentNode.x : node.x; const y = parentNode ? node.y - parentNode.y : node.y;
         const value = node.symbol.namespace === "core" && node.symbol.name === "image" ? node.displayLabel ?? "" : node.label;
         lines.push(`    <mxCell id="${xmlEscape(node.id)}" value="${labelForXml(value)}" style="${xmlEscape(nodeStyle(node))}" vertex="1" parent="${xmlEscape(parent)}">`);
-        lines.push(`      <mxGeometry x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${node.width.toFixed(2)}" height="${node.height.toFixed(2)}" as="geometry"/>`, "    </mxCell>");
+        lines.push(`      <mxGeometry x="${x.toFixed(precision.coordinateDigits)}" y="${y.toFixed(precision.coordinateDigits)}" width="${node.width.toFixed(precision.coordinateDigits)}" height="${node.height.toFixed(precision.coordinateDigits)}" as="geometry"/>`, "    </mxCell>");
     }
     for (const edge of edges) {
         const parent = `layer:${edge.layerId ?? CONNECTIONS_LAYER_ID}`;
-        lines.push(`    <mxCell id="${xmlEscape(edge.id)}" value="${labelForXml(edge.label ?? "")}" style="${xmlEscape(edgeStyle(edge, byId))}" edge="1" parent="${xmlEscape(parent)}" source="${xmlEscape(edge.source)}" target="${xmlEscape(edge.target)}">`, '      <mxGeometry relative="1" as="geometry">');
+        lines.push(`    <mxCell id="${xmlEscape(edge.id)}" value="${labelForXml(edge.label ?? "")}" style="${xmlEscape(edgeStyle(edge, byId, options))}" edge="1" parent="${xmlEscape(parent)}" source="${xmlEscape(edge.source)}" target="${xmlEscape(edge.target)}">`, '      <mxGeometry relative="1" as="geometry">');
         if (edge.points.length) {
             lines.push('        <Array as="points">');
-            for (const point of edge.points) lines.push(`          <mxPoint x="${point.x.toFixed(2)}" y="${point.y.toFixed(2)}"/>`);
+            for (const point of edge.points) lines.push(`          <mxPoint x="${point.x.toFixed(precision.coordinateDigits)}" y="${point.y.toFixed(precision.coordinateDigits)}"/>`);
             lines.push("        </Array>");
         }
         lines.push("      </mxGeometry>", "    </mxCell>");
@@ -105,7 +110,7 @@ export function renderMxGraphModel(nodes: FlatLayoutNode[], edges: RoutedEdge[],
     return `${lines.join("\n")}\n`;
 }
 
-export function renderDrawio(nodes: FlatLayoutNode[], edges: RoutedEdge[], layers: readonly AstLayer[] = [], source?: string): string {
-    const model = renderMxGraphModel(nodes, edges, layers, source);
+export function renderDrawio(nodes: FlatLayoutNode[], edges: RoutedEdge[], layers: readonly AstLayer[] = [], source?: string, options: DrawioRenderOptions = {}): string {
+    const model = renderMxGraphModel(nodes, edges, layers, source, options);
     return `<?xml version="1.0" encoding="UTF-8"?>\n<mxfile host="app.diagrams.net" agent="drawdsl" version="26.0.0" type="device">\n  <diagram id="drawdsl" name="Architecture">\n${model.split("\n").map((line) => `    ${line}`).join("\n")}\n  </diagram>\n</mxfile>\n`;
 }

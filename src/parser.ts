@@ -147,7 +147,7 @@ function parseSymbol(raw: string, lineNumber: number): { ref: SymbolRef; definit
     }
 }
 
-export function parseDsl(source: string): DocumentAst {
+export function parseDsl(source: string, defaults: { edgeSpacing?: number } = {}): DocumentAst {
     const rootNodes: AstNode[] = [];
     const edges: AstEdge[] = [];
     const layers: AstLayer[] = [{ id: CONNECTIONS_LAYER_ID, label: "Connections", visible: true, declarationOrder: -1 }];
@@ -414,5 +414,5 @@ export function parseDsl(source: string): DocumentAst {
         if (edge.color === undefined && layer.color !== undefined) edge.color = layer.color;
         if (edge.width === undefined && layer.width !== undefined) edge.width = layer.width;
     }
-    return { layout: normalizeLayoutConfig(parsedLayout), nodes: rootNodes, edges, layers };
+    return { layout: normalizeLayoutConfig({ ...parsedLayout, edgeSpacing: parsedLayout.edgeSpacing ?? defaults.edgeSpacing }), nodes: rootNodes, edges, layers };
 }

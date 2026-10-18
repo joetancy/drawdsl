@@ -78,3 +78,24 @@ Added constrained initial ordering, reversible side/slot/order alternatives, com
 Seven planner acceptance tests pass. The fixed joint-repair scene records a real accepted early route that blocks a later edge; repair changes that early route and preserves horizontal ports for every edge. Tests also cover the shorter-vertical trap, identical geometry/counters under reversed input insertion order, controlled total-budget failure, preservation of a valid result when optional refinement runs out of work, and active cancellation of a real 100-resource calculation after search has started. Explicit-side and narrow-passage results are checked independently. No production cutover occurred.
 
 Next: M5 integrates the candidate through internal test injection, verifies effective XML and actual viewer paths, and tests browser revision/cancellation behavior. The old production router and both legacy modes remain until the release gates pass. No performance target has been accepted; M6 still must measure and finalize effort controls.
+
+## M5 implementation report
+
+Added a Promise-based candidate boundary exported through routing.ts, source-aware failure conversion, options-based candidate layout/compiler calls, canonical CLI injection and browser-only candidate build injection. Candidate output is independently validated again after effective serialization. The production route path and quality controls remain unchanged. Browser jobs now abort obsolete calculations and check job identity as well as source revision.
+
+Validation: all 189 unit/integration tests passed on Node 24; type checking, lint and production build passed; 31 production browser tests passed (nine opt-in/pre-existing skips); four internal candidate browser tests passed; all three live-viewer tests passed. The routing live test checks fourteen candidate scenes, rendered paths and nested node bounds, native cell editability, visible captions/styles/markers, and hidden-layer geometry. CLI subprocess tests verify canonical parity and preservation of previous output on failure. The candidate build made no request for routing WASM. Production build was restored after candidate tests.
+
+The precision policy intentionally changed from legacy 2/4 decimal places to candidate 8/12 because a measured serialization fixture became diagonal under normalized attachment rounding. Tolerance and spacing were not weakened. Actual viewer paths match without changing orthogonalEdgeStyle or perimeter behavior. Marker sizes are explicit in candidate XML.
+
+Representative render comparisons (all flows shown):
+
+| Scene | Legacy | Candidate |
+| --- | --- | --- |
+| Facing | [baseline](../tests/fixtures/routing/baseline/facing.png) | [candidate](../tests/fixtures/routing/candidate-render/facing.png) |
+| Stacked | [baseline](../tests/fixtures/routing/baseline/stacked.png) | [candidate](../tests/fixtures/routing/candidate-render/stacked.png) |
+| Repeated | [baseline](../tests/fixtures/routing/baseline/repeated.png) | [candidate](../tests/fixtures/routing/candidate-render/repeated.png) |
+| Nested | [baseline](../tests/fixtures/routing/baseline/nested.png) | [candidate](../tests/fixtures/routing/candidate-render/nested.png) |
+| Hidden flow | [baseline](../tests/fixtures/routing/baseline/hidden-flow.png) | [candidate](../tests/fixtures/routing/candidate-render/hidden-flow.png) |
+| Self-loops | [baseline](../tests/fixtures/routing/baseline/self-loops.png) | [candidate](../tests/fixtures/routing/candidate-render/self-loops.png) |
+
+Captured candidate JSON includes actual paths, stored geometry before/after layer toggles, effective node bounds, labels and styles. Next: M6 profiles retained-size and stress cases, finalizes deterministic work limits, and measures valid complete results over thirty runs. No candidate release latency target has passed. M7 is blocked until those gates pass; legacy routing and WASM remain intentionally present.

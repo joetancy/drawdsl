@@ -4,19 +4,20 @@ import type { RoutingOptions, RoutingStats, Scene, Segment } from "./types.js";
 import type { VisibilityGraph } from "./visibility.js";
 
 export class WorkStopped extends Error {
-    constructor(readonly kind: "budget-exceeded" | "cancelled", message: string) { super(message); }
+    constructor(readonly kind: "budget-exceeded" | "cancelled", message: string, readonly edgeId?: string) { super(message); }
 }
 export class Work {
     private lastYield = 0;
+    edgeId?: string;
     constructor(readonly scene: Scene, readonly stats: RoutingStats, private readonly options: RoutingOptions = {}) {}
     async checkpoint(amount = 1): Promise<void> {
         this.stats.work += amount;
-        if (this.options.signal?.aborted) throw new WorkStopped("cancelled", "Routing calculation cancelled");
-        if (this.stats.work > this.scene.policy.maxTotalWork) throw new WorkStopped("budget-exceeded", "Total routing work budget exceeded");
+        if (this.options.signal?.aborted) throw new WorkStopped("cancelled", "Routing calculation cancelled", this.edgeId);
+        if (this.stats.work > this.scene.policy.maxTotalWork) throw new WorkStopped("budget-exceeded", "Total routing work budget exceeded", this.edgeId);
         if (this.stats.work - this.lastYield >= this.scene.policy.batchSize) {
             this.lastYield = this.stats.work;
             await new Promise<void>((resolve) => setTimeout(resolve, 0));
-            if (this.options.signal?.aborted) throw new WorkStopped("cancelled", "Routing calculation cancelled");
+            if (this.options.signal?.aborted) throw new WorkStopped("cancelled", "Routing calculation cancelled", this.edgeId);
         }
     }
 }

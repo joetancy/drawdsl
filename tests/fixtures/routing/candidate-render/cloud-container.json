@@ -1,0 +1,87 @@
+{
+  "paths": [
+    {
+      "id": "edge:1:group:b",
+      "points": [
+        {
+          "x": 280,
+          "y": 119
+        },
+        {
+          "x": 480,
+          "y": 119
+        },
+        {
+          "x": 480,
+          "y": 108
+        },
+        {
+          "x": 520,
+          "y": 107.99999999997199
+        }
+      ],
+      "native": 1,
+      "label": "",
+      "renderedLabel": "",
+      "parent": "layer:connections",
+      "style": "edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startSize=6;endSize=6;strokeWidth=1;endArrow=block;endFill=1;startArrow=none;startFill=0;dashed=0;exitX=1.000000000000;exitY=0.500000000000;exitPerimeter=1;entryX=0.000000000000;entryY=0.358974358974;entryPerimeter=1;"
+    },
+    {
+      "id": "edge:2:a:b",
+      "points": [
+        {
+          "x": 198,
+          "y": 119
+        },
+        {
+          "x": 267.5,
+          "y": 119
+        },
+        {
+          "x": 267.5,
+          "y": 130
+        },
+        {
+          "x": 520,
+          "y": 130.00000000002802
+        }
+      ],
+      "native": 1,
+      "label": "",
+      "renderedLabel": "",
+      "parent": "layer:connections",
+      "style": "edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startSize=6;endSize=6;strokeWidth=1;endArrow=block;endFill=1;startArrow=none;startFill=0;dashed=0;exitX=1.000000000000;exitY=0.500000000000;exitPerimeter=1;entryX=0.000000000000;entryY=0.641025641026;entryPerimeter=1;"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "group",
+      "x": 40,
+      "y": 40,
+      "width": 240,
+      "height": 158
+    },
+    {
+      "id": "a",
+      "x": 120,
+      "y": 80,
+      "width": 78,
+      "height": 78
+    },
+    {
+      "id": "b",
+      "x": 520,
+      "y": 80,
+      "width": 78,
+      "height": 78
+    }
+  ],
+  "stored": [
+    "{\"x\":0,\"y\":0,\"width\":0,\"height\":0,\"relative\":1,\"points\":[{\"x\":480,\"y\":119},{\"x\":480,\"y\":108}]}",
+    "{\"x\":0,\"y\":0,\"width\":0,\"height\":0,\"relative\":1,\"points\":[{\"x\":267.5,\"y\":119},{\"x\":267.5,\"y\":130}]}"
+  ],
+  "after": [
+    "{\"x\":0,\"y\":0,\"width\":0,\"height\":0,\"relative\":1,\"points\":[{\"x\":480,\"y\":119},{\"x\":480,\"y\":108}]}",
+    "{\"x\":0,\"y\":0,\"width\":0,\"height\":0,\"relative\":1,\"points\":[{\"x\":267.5,\"y\":119},{\"x\":267.5,\"y\":130}]}"
+  ]
+}

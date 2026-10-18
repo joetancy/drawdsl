@@ -23,7 +23,7 @@ export async function routeAllocated(nodes: readonly FlatLayoutNode[], edges: re
     const { initialChoices, planAllocated } = await import("./planner.js");
     const scene = createScene(nodes, edges, config); const stats = emptyStats();
     try { return await planAllocated(scene, initialChoices(scene), new Work(scene, stats, options)); } catch (error) {
-        if (error instanceof WorkStopped) return { kind: error.kind, reason: error.message, stats };
+        if (error instanceof WorkStopped) return { kind: error.kind, reason: error.message, edgeId: error.edgeId, stats };
         throw error;
     } finally { options.onStats?.(stats); }
 }
@@ -33,7 +33,7 @@ export async function routeCandidate(nodes: readonly FlatLayoutNode[], edges: re
     const { planScene } = await import("./planner.js");
     const scene = createScene(nodes, edges, config); const stats = emptyStats();
     try { return await planScene(scene, new Work(scene, stats, options)); } catch (error) {
-        if (error instanceof WorkStopped) return { kind: error.kind, reason: error.message, stats };
+        if (error instanceof WorkStopped) return { kind: error.kind, reason: error.message, edgeId: error.edgeId, stats };
         throw error;
     } finally { options.onStats?.(stats); }
 }
