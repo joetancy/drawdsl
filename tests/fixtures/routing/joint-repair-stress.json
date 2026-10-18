@@ -1,0 +1,125 @@
+{
+  "description": "Five-edge fixed scene, seed 3; an accepted earlier route must change during joint repair",
+  "nodes": [
+    {
+      "id": "n0",
+      "x": 0,
+      "y": 0,
+      "width": 80,
+      "height": 80,
+      "symbol": {
+        "namespace": "core",
+        "name": "box"
+      },
+      "label": "",
+      "declarationOrder": 0
+    },
+    {
+      "id": "n1",
+      "x": 180,
+      "y": 0,
+      "width": 80,
+      "height": 80,
+      "symbol": {
+        "namespace": "core",
+        "name": "box"
+      },
+      "label": "",
+      "declarationOrder": 1
+    },
+    {
+      "id": "n2",
+      "x": 360,
+      "y": 0,
+      "width": 80,
+      "height": 80,
+      "symbol": {
+        "namespace": "core",
+        "name": "box"
+      },
+      "label": "",
+      "declarationOrder": 2
+    },
+    {
+      "id": "n3",
+      "x": 0,
+      "y": 180,
+      "width": 80,
+      "height": 80,
+      "symbol": {
+        "namespace": "core",
+        "name": "box"
+      },
+      "label": "",
+      "declarationOrder": 3
+    },
+    {
+      "id": "n4",
+      "x": 180,
+      "y": 180,
+      "width": 80,
+      "height": 80,
+      "symbol": {
+        "namespace": "core",
+        "name": "box"
+      },
+      "label": "",
+      "declarationOrder": 4
+    },
+    {
+      "id": "n5",
+      "x": 360,
+      "y": 180,
+      "width": 80,
+      "height": 80,
+      "symbol": {
+        "namespace": "core",
+        "name": "box"
+      },
+      "label": "",
+      "declarationOrder": 5
+    }
+  ],
+  "edges": [
+    {
+      "id": "e0",
+      "source": "n0",
+      "target": "n1",
+      "operator": "---",
+      "width": 2,
+      "declarationOrder": 0
+    },
+    {
+      "id": "e1",
+      "source": "n4",
+      "target": "n5",
+      "operator": "---",
+      "width": 2,
+      "declarationOrder": 1
+    },
+    {
+      "id": "e2",
+      "source": "n4",
+      "target": "n5",
+      "operator": "---",
+      "width": 2,
+      "declarationOrder": 2
+    },
+    {
+      "id": "e3",
+      "source": "n4",
+      "target": "n5",
+      "operator": "---",
+      "width": 2,
+      "declarationOrder": 3
+    },
+    {
+      "id": "e4",
+      "source": "n5",
+      "target": "n0",
+      "operator": "---",
+      "width": 2,
+      "declarationOrder": 4
+    }
+  ]
+}

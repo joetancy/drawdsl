@@ -6,7 +6,8 @@ import { parseDsl } from "../src/parser.js";
 import { positionDocument } from "../src/layout/placement.js";
 import { createScene } from "../src/layout/router/scene.js";
 import { serializedGeometry } from "../src/layout/router/serialization.js";
-import { validatePaths } from "../src/layout/router/validate.js";
+import { validatePaths, validateAddition } from "../src/layout/router/validate.js";
+import { containerStrokeWidth } from "../src/render/node-metrics.js";
 import type { CompletePath, DiagnosticCategory } from "../src/layout/router/types.js";
 import { SpatialIndex, segments, intersection, simplify } from "../src/layout/router/geometry.js";
 
@@ -108,6 +109,25 @@ test("parallel ancestor borders are checked even when the container is traversab
     const input = scene([edge()], [group, { ...node("a"), parentId: "group" }, node("b", 400)]);
     const close = { ...path(), points: [{ x: 80, y: 40 }, { x: 140, y: 40 }, { x: 140, y: 90 }, { x: 340, y: 90 }, { x: 340, y: 40 }, { x: 400, y: 40 }] };
     assert.ok(categories([close], input).includes("border"));
+});
+
+test("container border clearance includes effective stroke width and renderer style precedence", () => {
+    const group = { ...node("group", -100, -100, 700, 200), definition: { ...definition, role: "container" as const, drawio: { ...definition.drawio, style: "strokeWidth=6;strokeColor=none", stroke: "#000000", styles: ["strokeWidth=8"] } } };
+    assert.equal(containerStrokeWidth(group), 8);
+    const input = scene([edge()], [group, { ...node("a"), parentId: "group" }, node("b", 400)]);
+    const route = (y: number) => ({ ...path(), points: [{ x: 80, y: 40 }, { x: 140, y: 40 }, { x: 140, y }, { x: 340, y }, { x: 340, y: 40 }, { x: 400, y: 40 }] });
+    assert.ok(categories([route(84)], input).includes("border"));
+    assert.deepEqual(categories([route(83)], input), []);
+    assert.equal(containerStrokeWidth({ ...group, definition: { ...group.definition, drawio: { ...group.definition.drawio, styles: ["strokeColor=none"] } } }), 0);
+});
+
+test("incremental validation still checks new crossings against existing crossing events", () => {
+    const horizontal = path();
+    const vertical: CompletePath = { edgeId: "v", sourceSide: "bottom", targetSide: "top", points: [{ x: 240, y: -220 }, { x: 240, y: 300 }] };
+    const near: CompletePath = { ...vertical, edgeId: "near", points: [{ x: 249, y: -220 }, { x: 249, y: 300 }] };
+    const input = scene([edge(), edge("v", "c", "d"), edge("near", "c", "d")], [node("a"), node("b", 400), node("c", 200, -300), node("d", 200, 300)]);
+    assert.deepEqual(validatePaths(input, [horizontal, vertical], false), []);
+    assert.ok(validateAddition(input, [horizontal, vertical], near).some((diagnostic) => diagnostic.category === "crossing"));
 });
 
 test("geometry handles negative buckets and merges equivalent collinear runs", () => {

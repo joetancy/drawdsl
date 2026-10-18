@@ -53,26 +53,39 @@ export function segmentDistance(a: Segment, b: Segment): number {
 
 /** Uniform spatial buckets; results are returned in stable insertion order. */
 export class SpatialIndex<T> {
-    private readonly buckets = new Map<string, Set<number>>();
+    private readonly columns = new Map<number, Map<number, Set<number>>>();
     private readonly entries: T[] = [];
+    private readonly bounds: Rect[] = [];
     constructor(private readonly cellSize = 128) {}
-    private *keys(rect: Rect): Generator<string> {
-        for (let x = Math.floor(rect.x / this.cellSize); x <= Math.floor((rect.x + rect.width) / this.cellSize); x++) {
-            for (let y = Math.floor(rect.y / this.cellSize); y <= Math.floor((rect.y + rect.height) / this.cellSize); y++) yield `${x}:${y}`;
-        }
-    }
     add(rect: Rect, item: T): void {
         const id = this.entries.push(item) - 1;
-        for (const key of this.keys(rect)) {
-            let bucket = this.buckets.get(key);
-            if (!bucket) { bucket = new Set(); this.buckets.set(key, bucket); }
-            bucket.add(id);
+        this.bounds.push({ ...rect });
+        for (let x = Math.floor(rect.x / this.cellSize); x <= Math.floor((rect.x + rect.width) / this.cellSize); x++) {
+            let column = this.columns.get(x);
+            if (!column) { column = new Map(); this.columns.set(x, column); }
+            for (let y = Math.floor(rect.y / this.cellSize); y <= Math.floor((rect.y + rect.height) / this.cellSize); y++) {
+                let bucket = column.get(y);
+                if (!bucket) { bucket = new Set(); column.set(y, bucket); }
+                bucket.add(id);
+            }
         }
     }
     query(rect: Rect): T[] {
-        const ids = new Set<number>();
-        for (const key of this.keys(rect)) for (const id of this.buckets.get(key) ?? []) ids.add(id);
-        return [...ids].sort((a, b) => a - b).map((id) => this.entries[id]!);
+        const seen = new Set<number>(); const ids: number[] = [];
+        for (let x = Math.floor(rect.x / this.cellSize); x <= Math.floor((rect.x + rect.width) / this.cellSize); x++) {
+            const column = this.columns.get(x); if (!column) continue;
+            for (let y = Math.floor(rect.y / this.cellSize); y <= Math.floor((rect.y + rect.height) / this.cellSize); y++) {
+                const bucket = column.get(y); if (!bucket) continue;
+                for (const id of bucket) {
+                    if (seen.has(id)) continue;
+                    seen.add(id);
+                    const bound = this.bounds[id]!;
+                    if (bound.x <= rect.x + rect.width + EPS && bound.x + bound.width >= rect.x - EPS && bound.y <= rect.y + rect.height + EPS && bound.y + bound.height >= rect.y - EPS) ids.push(id);
+                }
+            }
+        }
+        return ids.sort((a, b) => a - b).map((id) => this.entries[id]!);
     }
 }
+
 export function segmentBounds(segment: Segment): Rect { return { x: Math.min(segment.a.x, segment.b.x), y: Math.min(segment.a.y, segment.b.y), width: Math.abs(segment.a.x - segment.b.x), height: Math.abs(segment.a.y - segment.b.y) }; }

@@ -99,3 +99,11 @@ Representative render comparisons (all flows shown):
 | Self-loops | [baseline](../tests/fixtures/routing/baseline/self-loops.png) | [candidate](../tests/fixtures/routing/candidate-render/self-loops.png) |
 
 Captured candidate JSON includes actual paths, stored geometry before/after layer toggles, effective node bounds, labels and styles. Next: M6 profiles retained-size and stress cases, finalizes deterministic work limits, and measures valid complete results over thirty runs. No candidate release latency target has passed. M7 is blocked until those gates pass; legacy routing and WASM remain intentionally present.
+
+## M6 implementation and measurement procedure
+
+The first M6 implementation commit adds local access preparation, joint short-gap attachment alignment, reversible blocker rip-up, outside-passage candidates, cached obstacle/segment lookup, coarse-to-expanded local support tracks, and incremental validation of changed routes. Full-set validation and effective-serialization validation remain mandatory. Profiling identified repeated spatial-index rebuilding, repeated style resolution, and unnecessary complete-set restarts as bottlenecks. No spacing default or hard rule was weakened.
+
+`node --import tsx scripts/bench-routing-candidate.ts` measures the integrated candidate boundary, including final serialized-geometry validation. It records first routing separately, two warmups, thirty measured runs by default, stage timing, individual statistics, outcomes, and observed heap/RSS. Set ROUTING_BENCH_OUTPUT to save JSON. Smaller ROUTING_BENCH_RUNS values are diagnostics and cannot establish p95 acceptance. Retained fixture generation is shared in scripts/bench-fixtures.ts and remains seed 42. Legacy comparison data is retained in baseline/benchmarks.json.
+
+At this checkpoint the full suite passed 192 tests and four additional marked-loop regressions passed. The 80-unit passage again carries six lines, with excess demand using an outside passage. The candidate also checks different source/target marker pitches and effective container stroke width. Timing acceptance remains pending thirty-sample runs; production remains legacy.

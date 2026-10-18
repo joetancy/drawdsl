@@ -87,5 +87,6 @@ test("dynamic packing uses stroke capacity and larger marked footprints", () => 
 
 test("blocked explicit terminal access fails without guessed fallback geometry", async () => {
     const e = edge("right", "left"); const scene = makeScene([box("a", 0, 0), box("b", 500, 0), box("blocker", 90, 0)], e);
+    assert.equal(referenceFeasible(scene, e, "right", "left"), false);
     assert.equal(await routeSingle(scene, e, new Work(scene, emptyStats())), undefined);
 });

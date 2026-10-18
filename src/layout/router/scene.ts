@@ -18,6 +18,8 @@ export function createScene(inputNodes: readonly FlatLayoutNode[], inputEdges: r
         return result;
     };
     const indexes = new Map<string, SpatialIndex<Scene["nodes"][number]>>();
+    const edgeViews = new Map<string, readonly Scene["nodes"][number][]>();
+    const edgeIndexes = new Map<string, SpatialIndex<Scene["nodes"][number]>>();
     const x = Math.min(0, ...nodes.map((node) => node.x));
     const y = Math.min(0, ...nodes.map((node) => node.y));
     return {
@@ -25,17 +27,23 @@ export function createScene(inputNodes: readonly FlatLayoutNode[], inputEdges: r
         bounds: { x, y, width: Math.max(x, ...nodes.map((node) => node.x + node.width)) - x, height: Math.max(y, ...nodes.map((node) => node.y + node.height)) - y },
         obstacleViews, reservations: { paths: new Map(), endpoints: new Map() },
         queryObstacles(edge, rect) {
-            const view = this.obstacles(edge);
-            const key = view.map((node) => node.id).join("\u0000");
-            let index = indexes.get(key);
+            let index = edgeIndexes.get(edge.id);
             if (!index) {
-                index = new SpatialIndex();
-                for (const node of view) index.add(node, node);
-                indexes.set(key, index);
+                const view = this.obstacles(edge);
+                const key = view.map((node) => node.id).join("\u0000");
+                index = indexes.get(key);
+                if (!index) {
+                    index = new SpatialIndex();
+                    for (const node of view) index.add(node, node);
+                    indexes.set(key, index);
+                }
+                edgeIndexes.set(edge.id, index);
             }
             return index.query(rect);
         },
         obstacles(edge) {
+            const cached = edgeViews.get(edge.id);
+            if (cached) return cached;
             const traversable = new Set([...ancestors(edge.source), ...ancestors(edge.target)]);
             const key = [...traversable].sort().join("\u0000");
             let result = obstacleViews.get(key);
@@ -50,6 +58,7 @@ export function createScene(inputNodes: readonly FlatLayoutNode[], inputEdges: r
                 }));
                 obstacleViews.set(key, result);
             }
+            edgeViews.set(edge.id, result);
             return result;
         },
     };

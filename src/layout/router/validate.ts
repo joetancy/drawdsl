@@ -1,10 +1,11 @@
+import { containerStrokeWidth } from "../../render/node-metrics.js";
 import type { AstEdge, NodeSide, Point } from "../../model.js";
 import { isContainer, isRenderable } from "../../model.js";
-import { edgeMetrics } from "../../render/edge-metrics.js";
-import { distance, EPS, hitsRect, inflate, intersection, near, onSegment, overlap, samePoint, segmentDistance, segments, simplify } from "./geometry.js";
+import { DEFAULT_EDGE_WIDTH, edgeMetrics } from "../../render/edge-metrics.js";
+import { distance, EPS, hitsRect, inflate, intersection, near, onSegment, overlap, samePoint, segmentBounds, segmentDistance, segments, simplify, SpatialIndex } from "./geometry.js";
 import type { CompletePath, Diagnostic, Endpoint, Rect, Scene, Segment } from "./types.js";
 
-export function requiredPitch(scene: Scene, a: AstEdge, b: AstEdge): number { return Math.max(scene.config.edgeSpacing, (edgeMetrics(a).width + edgeMetrics(b).width) / 2 + scene.policy.minVisibleGap); }
+export function requiredPitch(scene: Scene, a: AstEdge, b: AstEdge): number { return Math.max(scene.config.edgeSpacing, ((a.width ?? DEFAULT_EDGE_WIDTH) + (b.width ?? DEFAULT_EDGE_WIDTH)) / 2 + scene.policy.minVisibleGap); }
 export function onSide(point: Point, box: Rect, side: NodeSide): boolean {
     const horizontal = side === "top" || side === "bottom";
     const boundary = side === "left" ? box.x : side === "right" ? box.x + box.width : side === "top" ? box.y : box.y + box.height;
@@ -41,7 +42,7 @@ export function markerEnvelope(endpoint: Endpoint, length: number): Rect {
 function rectOverlap(a: Rect, b: Rect): boolean { return overlap(a.x, a.x + a.width, b.x, b.x + b.width) > EPS && overlap(a.y, a.y + a.height, b.y, b.y + b.height) > EPS; }
 
 /** Independent of search: every path and every interacting segment is checked. */
-export function validatePaths(scene: Scene, input: readonly CompletePath[], complete = true): Diagnostic[] {
+function validate(scene: Scene, input: readonly CompletePath[], complete = true, focus?: ReadonlySet<string>): Diagnostic[] {
     const diagnostics: Diagnostic[] = [];
     const add = (category: Diagnostic["category"], reason: string, edgeId?: string, otherEdgeId?: string): void => { diagnostics.push({ category, reason, edgeId, otherEdgeId, line: edgeId ? scene.edgeById.get(edgeId)?.line : undefined }); };
     const seen = new Set<string>();
@@ -62,6 +63,7 @@ export function validatePaths(scene: Scene, input: readonly CompletePath[], comp
         const points = simplify(path.points);
         const parts = segments(points, edge.id);
         const endpoints = pathEndpoints(scene, path);
+        if (focus && !focus.has(edge.id)) { valid.push({ path, edge, segments: parts, endpoints }); continue; }
         for (const endpoint of endpoints) {
             const node = scene.byId.get(endpoint.nodeId);
             const explicit = endpoint.source ? edge.sourceSide : edge.targetSide;
@@ -83,11 +85,13 @@ export function validatePaths(scene: Scene, input: readonly CompletePath[], comp
             }
         }
         for (const node of scene.nodes.filter((node) => isContainer(node) && isRenderable(node))) {
+            const borderWidth = containerStrokeWidth(node);
+            if (!borderWidth) continue;
             const borders = segments([{ x: node.x, y: node.y }, { x: node.x + node.width, y: node.y }, { x: node.x + node.width, y: node.y + node.height }, { x: node.x, y: node.y + node.height }, { x: node.x, y: node.y }], "border");
             for (const part of parts) for (const border of borders) {
                 if (part.horizontal !== border.horizontal) continue;
                 const axis = part.horizontal ? "x" : "y"; const cross = part.horizontal ? "y" : "x";
-                if (overlap(part.a[axis], part.b[axis], border.a[axis], border.b[axis]) > EPS && Math.abs(part.a[cross] - border.a[cross]) < scene.policy.borderClearance + width / 2 - EPS) add("border", `Parallel run is too close to container ${node.id}`, edge.id);
+                if (overlap(part.a[axis], part.b[axis], border.a[axis], border.b[axis]) > EPS && Math.abs(part.a[cross] - border.a[cross]) < scene.policy.borderClearance + width / 2 + borderWidth / 2 - EPS) add("border", `Parallel run is too close to container ${node.id}`, edge.id);
             }
         }
         for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) {
@@ -101,15 +105,34 @@ export function validatePaths(scene: Scene, input: readonly CompletePath[], comp
     if (complete) for (const edge of scene.edges) if (!seen.has(edge.id)) add("missing", "Missing route", edge.id);
     const crossings: { point: Point; a: Segment; b: Segment; pitch: number }[] = [];
     const endpoints = valid.flatMap((item) => item.endpoints);
-    for (let i = 0; i < endpoints.length; i++) for (let j = i + 1; j < endpoints.length; j++) {
-        const a = endpoints[i]!; const b = endpoints[j]!;
-        if (a.nodeId !== b.nodeId || a.side !== b.side) continue;
-        const pitch = Math.max(scene.config.edgeSpacing, (a.footprint + b.footprint) / 2 + scene.policy.minVisibleGap);
-        if (distance(a.point, b.point) < pitch - EPS) add("capacity", "Incident endpoint slots do not have enough terminal clearance", a.edgeId, b.edgeId);
+    const endpointGroups = new Map<string, Endpoint[]>();
+    for (const endpoint of endpoints) { const key = `${endpoint.nodeId}:${endpoint.side}`; const group = endpointGroups.get(key) ?? []; group.push(endpoint); endpointGroups.set(key, group); }
+    for (const group of endpointGroups.values()) {
+        group.sort((a, b) => (a.side === "left" || a.side === "right" ? a.point.y - b.point.y : a.point.x - b.point.x) || a.edgeId.localeCompare(b.edgeId));
+        for (let i = 1; i < group.length; i++) {
+            const a = group[i - 1]!; const b = group[i]!;
+            const pitch = Math.max(scene.config.edgeSpacing, (a.footprint + b.footprint) / 2 + scene.policy.minVisibleGap);
+            if ((!focus || focus.has(a.edgeId) || focus.has(b.edgeId)) && distance(a.point, b.point) < pitch - EPS) add("capacity", "Incident endpoint slots do not have enough terminal clearance", a.edgeId, b.edgeId);
+        }
     }
-    for (let i = 0; i < valid.length; i++) for (let j = i + 1; j < valid.length; j++) {
+    const segmentIndex = new SpatialIndex<{ route: number; segment: Segment }>();
+    const maxWidth = Math.max(1, ...valid.map((item) => edgeMetrics(item.edge).width));
+    const maxMarker = Math.max(0, ...valid.map((item) => edgeMetrics(item.edge).markerLength));
+    const maxPadding = Math.max(scene.config.edgeSpacing, maxWidth + scene.policy.minVisibleGap, maxMarker + scene.policy.minVisibleGap + maxWidth / 2);
+    valid.forEach((item, route) => item.segments.forEach((segment) => segmentIndex.add(segmentBounds(segment), { route, segment })));
+    const interacting = new Map<number, Set<number>>();
+    valid.forEach((item, i) => {
+        const peers = new Set<number>();
+        for (const segment of item.segments) for (const other of segmentIndex.query(inflate(segmentBounds(segment), maxPadding))) if (other.route > i) peers.add(other.route);
+        interacting.set(i, peers);
+    });
+    for (let i = 0; i < valid.length; i++) for (const j of [...interacting.get(i)!].sort((a, b) => a - b)) {
         const a = valid[i]!; const b = valid[j]!;
         const pitch = requiredPitch(scene, a.edge, b.edge);
+        if (focus && !focus.has(a.edge.id) && !focus.has(b.edge.id)) {
+            for (const s of a.segments) for (const t of b.segments) { const point = intersection(s, t); if (point) crossings.push({ point, a: s, b: t, pitch }); }
+            continue;
+        }
         for (const s of a.segments) for (const t of b.segments) {
             const axis = s.horizontal ? "x" : "y"; const cross = s.horizontal ? "y" : "x";
             if (s.horizontal === t.horizontal && overlap(s.a[axis], s.b[axis], t.a[axis], t.b[axis]) > EPS) {
@@ -135,6 +158,7 @@ export function validatePaths(scene: Scene, input: readonly CompletePath[], comp
         }
     }
     for (const item of valid) {
+        if (focus && !focus.has(item.edge.id)) continue;
         const metrics = edgeMetrics(item.edge);
         for (const endpoint of item.endpoints) {
             if (!(endpoint.source ? metrics.sourceMarked : metrics.targetMarked)) continue;
@@ -142,9 +166,19 @@ export function validatePaths(scene: Scene, input: readonly CompletePath[], comp
             for (const obstacle of scene.obstacles(item.edge)) if (obstacle.id !== endpoint.nodeId && rectOverlap(envelope, inflate(obstacle, scene.policy.obstacleClearance))) add("marker", `Arrowhead is too close to obstacle ${obstacle.id}`, item.edge.id);
         }
     }
-    for (let i = 0; i < crossings.length; i++) for (let j = i + 1; j < crossings.length; j++) {
-        const a = crossings[i]!; const b = crossings[j]!;
-        if ([a.a, a.b].some((s) => s === b.a || s === b.b) && distance(a.point, b.point) < Math.max(a.pitch, b.pitch) - EPS) add("crossing", "Crossing points are not isolated", a.a.edgeId, b.a.edgeId);
+    const bySegment = new Map<Segment, { point: Point; pitch: number; otherEdge: string }[]>();
+    for (const crossing of crossings) for (const [segment, other] of [[crossing.a, crossing.b], [crossing.b, crossing.a]]) {
+        const group = bySegment.get(segment!) ?? []; group.push({ point: crossing.point, pitch: crossing.pitch, otherEdge: other!.edgeId }); bySegment.set(segment!, group);
+    }
+    for (const [segment, group] of bySegment) {
+        group.sort((a, b) => (segment.horizontal ? a.point.x - b.point.x : a.point.y - b.point.y) || a.otherEdge.localeCompare(b.otherEdge));
+        for (let i = 1; i < group.length; i++) if (distance(group[i - 1]!.point, group[i]!.point) < Math.max(group[i - 1]!.pitch, group[i]!.pitch) - EPS) add("crossing", "Crossing points are not isolated", segment.edgeId, group[i]!.otherEdge);
     }
     return diagnostics;
 }
+
+/** Full independent validation, always used before publication. */
+export function validatePaths(scene: Scene, paths: readonly CompletePath[], complete = true): Diagnostic[] { return validate(scene, paths, complete); }
+
+/** Existing paths must already be validated against this unchanged scene. */
+export function validateAddition(scene: Scene, existing: readonly CompletePath[], candidate: CompletePath): Diagnostic[] { return validate(scene, [...existing, candidate], false, new Set([candidate.edgeId])); }

@@ -5,34 +5,26 @@
       "points": [
         {
           "x": 120,
-          "y": 90
+          "y": 80
         },
         {
-          "x": 177.5,
-          "y": 90
-        },
-        {
-          "x": 177.5,
-          "y": 240
+          "x": 160,
+          "y": 80
         },
         {
           "x": 160,
           "y": 240
-        },
-        {
-          "x": 160,
-          "y": 250
         },
         {
           "x": 200,
-          "y": 250
+          "y": 240
         }
       ],
       "native": 1,
       "label": "",
       "renderedLabel": "",
       "parent": "layer:connections",
-      "style": "edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startSize=6;endSize=6;strokeWidth=1;endArrow=none;endFill=0;startArrow=none;startFill=0;dashed=0;exitX=1.000000000000;exitY=0.625000000000;exitPerimeter=1;entryX=0.000000000000;entryY=0.625000000000;entryPerimeter=1;"
+      "style": "edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startSize=6;endSize=6;strokeWidth=1;endArrow=none;endFill=0;startArrow=none;startFill=0;dashed=0;exitX=1.000000000000;exitY=0.500000000000;exitPerimeter=1;entryX=0.000000000000;entryY=0.500000000000;entryPerimeter=1;"
     },
     {
       "id": "edge:2:c:b",
@@ -42,11 +34,19 @@
           "y": 230
         },
         {
-          "x": 160,
+          "x": 170,
           "y": 230
         },
         {
-          "x": 160,
+          "x": 170,
+          "y": 90
+        },
+        {
+          "x": 150,
+          "y": 90
+        },
+        {
+          "x": 150,
           "y": 70
         },
         {
@@ -92,11 +92,11 @@
     }
   ],
   "stored": [
-    "{\"x\":0,\"y\":0,\"width\":0,\"height\":0,\"relative\":1,\"points\":[{\"x\":177.5,\"y\":90},{\"x\":177.5,\"y\":240},{\"x\":160,\"y\":240},{\"x\":160,\"y\":250}]}",
-    "{\"x\":0,\"y\":0,\"width\":0,\"height\":0,\"relative\":1,\"points\":[{\"x\":160,\"y\":230},{\"x\":160,\"y\":70}]}"
+    "{\"x\":0,\"y\":0,\"width\":0,\"height\":0,\"relative\":1,\"points\":[{\"x\":160,\"y\":80},{\"x\":160,\"y\":240}]}",
+    "{\"x\":0,\"y\":0,\"width\":0,\"height\":0,\"relative\":1,\"points\":[{\"x\":170,\"y\":230},{\"x\":170,\"y\":90},{\"x\":150,\"y\":90},{\"x\":150,\"y\":70}]}"
   ],
   "after": [
-    "{\"x\":0,\"y\":0,\"width\":0,\"height\":0,\"relative\":1,\"points\":[{\"x\":177.5,\"y\":90},{\"x\":177.5,\"y\":240},{\"x\":160,\"y\":240},{\"x\":160,\"y\":250}]}",
-    "{\"x\":0,\"y\":0,\"width\":0,\"height\":0,\"relative\":1,\"points\":[{\"x\":160,\"y\":230},{\"x\":160,\"y\":70}]}"
+    "{\"x\":0,\"y\":0,\"width\":0,\"height\":0,\"relative\":1,\"points\":[{\"x\":160,\"y\":80},{\"x\":160,\"y\":240}]}",
+    "{\"x\":0,\"y\":0,\"width\":0,\"height\":0,\"relative\":1,\"points\":[{\"x\":170,\"y\":230},{\"x\":170,\"y\":90},{\"x\":150,\"y\":90},{\"x\":150,\"y\":70}]}"
   ]
 }

@@ -15,17 +15,20 @@ export type Policy = {
     attachmentStep: number;
     epsilon: number;
     maxRepairRounds: number;
+    maxPortRepairPasses: number;
     maxCandidatesPerRound: number;
     maxRefinementPasses: number;
+    maxRefinementWork: number;
     maxSearchExpansions: number;
+    maxOuterTracks: number;
     maxTotalWork: number;
     batchSize: number;
 };
 export const ROUTING_POLICY: Readonly<Policy> = Object.freeze({
     minVisibleGap: 8, obstacleClearance: 12, borderClearance: 12, cornerClearance: 8,
     terminalRun: 40, coordinateStep: 0.01, attachmentStep: 0.0001, epsilon: 0.000001,
-    maxRepairRounds: 4, maxCandidatesPerRound: 12, maxRefinementPasses: 2,
-    maxSearchExpansions: 50_000, maxTotalWork: 2_000_000, batchSize: 1024,
+    maxRepairRounds: 4, maxPortRepairPasses: 8, maxCandidatesPerRound: 12, maxRefinementPasses: 2, maxRefinementWork: 512,
+    maxSearchExpansions: 5_000, maxOuterTracks: 128, maxTotalWork: 2_000_000, batchSize: 1024,
 });
 export type DiagnosticCategory = "missing" | "duplicate" | "non-finite" | "zero-length" | "diagonal" | "attachment" | "terminal-direction" | "terminal-run" | "capacity" | "obstacle" | "border" | "shared-span" | "pitch" | "self-intersection" | "touch" | "crossing" | "marker";
 export type Diagnostic = { category: DiagnosticCategory; reason: string; edgeId?: string; otherEdgeId?: string; line?: number };
@@ -40,7 +43,7 @@ export function emptyStats(): RoutingStats {
 }
 export type RoutingOptions = { signal?: AbortSignal; onStats?: (stats: RoutingStats) => void };
 export type FailureKind = "blocked" | "search-exhausted" | "budget-exceeded" | "invalid" | "cancelled";
-export type Outcome = { kind: "ok"; paths: readonly CompletePath[]; stats: RoutingStats } | { kind: FailureKind; reason: string; edgeId?: string; diagnostics?: Diagnostic[]; stats: RoutingStats };
+export type Outcome = { kind: "ok"; paths: readonly CompletePath[]; stats: RoutingStats } | { kind: FailureKind; reason: string; edgeId?: string; diagnostics?: Diagnostic[]; conflictingEdges?: string[]; stats: RoutingStats };
 export type SceneNode = Readonly<FlatLayoutNode>;
 export type Scene = {
     nodes: readonly SceneNode[];

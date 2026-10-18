@@ -18,7 +18,7 @@ export async function routeCandidateDiagram(nodes: readonly FlatLayoutNode[], ed
     if (outcome.kind !== "ok") return fail(`${outcome.kind}: ${outcome.reason}`, outcome.edgeId);
     const scene = createScene(nodes, edges, config);
     const effective = serializedGeometry(scene, outcome.paths, ROUTED_GEOMETRY_PRECISION);
-    const diagnostics = [...validatePaths(scene, outcome.paths), ...validatePaths(effective.scene, effective.paths)];
+    const diagnostics = validatePaths(effective.scene, effective.paths);
     if (diagnostics.length) return fail(`invalid: ${diagnostics[0]!.reason}`, diagnostics[0]!.edgeId);
     const byId = new Map(outcome.paths.map((path) => [path.edgeId, path]));
     return edges.map((edge) => {

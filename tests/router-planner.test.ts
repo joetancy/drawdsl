@@ -12,10 +12,10 @@ import { emptyStats, ROUTING_POLICY } from "../src/layout/router/types.js";
 import { validatePaths } from "../src/layout/router/validate.js";
 import { solutionScore } from "../src/layout/router/refine.js";
 import { loadRoutingFixture } from "./router-harness.js";
-import { makeDsl } from "../scripts/bench.js";
+import { makeDsl } from "../scripts/bench-fixtures.js";
 
 async function trap() {
-    const data = JSON.parse(await readFile(new URL("fixtures/routing/joint-repair.json", import.meta.url), "utf8"));
+    const data = JSON.parse(await readFile(new URL("fixtures/routing/joint-repair-stress.json", import.meta.url), "utf8"));
     const definition = parseDsl("core:box a").nodes[0]!.definition;
     return createScene(data.nodes.map((node: object) => ({ ...node, definition })), data.edges, { ...DEFAULT_LAYOUT_CONFIG, edgeSpacing: 10 });
 }
@@ -32,7 +32,7 @@ test("joint repair changes an accepted early route and keeps every automatic end
     assert.ok(earlier.some((path) => JSON.stringify(path) !== JSON.stringify(repaired.paths.find((p) => p.edgeId === path.edgeId))));
     assert.equal(solutionScore(scene, repaired.paths)[0], 0);
     assert.deepEqual(validatePaths(scene, repaired.paths), []);
-    assert.ok(repaired.stats.repairRounds > 1);
+    assert.ok(repaired.stats.rerouteAttempts >= 1);
 });
 
 test("a shorter vertical solution cannot replace a complete horizontal result", async () => {

@@ -82,3 +82,24 @@ test("invalid lane transactions never replace existing valid paths", async () =>
     assert.equal(lanes.accept({ ...first, edgeId: "e1" }), false);
     assert.deepEqual(lanes.paths(), before);
 });
+
+test("short repeated marked connections align individual slots despite different terminal footprints", async () => {
+    const fixture = passage(2);
+    fixture.nodes = fixture.nodes.slice(0, 2).map((node, i) => ({ ...node, x: i * 160 }));
+    fixture.edges = fixture.edges.map((edge) => ({ ...edge, operator: "-->" as const, width: 1 }));
+    const result = await routeAllocated(fixture.nodes, fixture.edges, fixture.config);
+    assert.equal(result.kind, "ok");
+    if (result.kind !== "ok") return;
+    assert.ok(result.paths.every((path) => path.points.length === 2));
+    assert.deepEqual(validatePaths(createScene(fixture.nodes, fixture.edges, fixture.config), result.paths), []);
+});
+
+for (const operator of ["-->", "<-->", "-.->", "<-.->"] as const) {
+    test(`repeated marked self-loops reserve both terminal envelopes for ${operator}`, async () => {
+        const fixture = await loadRoutingFixture("self-loops");
+        const edges = fixture.ast.edges.map((edge) => ({ ...edge, operator }));
+        const result = await routeAllocated(fixture.nodes, edges, { ...fixture.ast.layout, edgeSpacing: 10 });
+        assert.equal(result.kind, "ok");
+        if (result.kind === "ok") assert.deepEqual(validatePaths(createScene(fixture.nodes, edges, { ...fixture.ast.layout, edgeSpacing: 10 }), result.paths), []);
+    });
+}

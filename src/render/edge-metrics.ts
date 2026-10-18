@@ -8,6 +8,6 @@ export function edgeMetrics(edge: AstEdge) {
     const width = edge.width ?? DEFAULT_EDGE_WIDTH;
     const sourceMarked = edge.operator === "<-->" || edge.operator === "<-.->";
     const targetMarked = sourceMarked || edge.operator === "-->" || edge.operator === "-.->";
-    const footprint = (marked: boolean): number => marked ? Math.max(width, 2 * (DEFAULT_MARKER_SIZE + width)) : width;
-    return { width, sourceMarked, targetMarked, sourceFootprint: footprint(sourceMarked), targetFootprint: footprint(targetMarked), markerLength: DEFAULT_MARKER_SIZE + width };
+    const markedFootprint = Math.max(width, 2 * (DEFAULT_MARKER_SIZE + width));
+    return { width, sourceMarked, targetMarked, sourceFootprint: sourceMarked ? markedFootprint : width, targetFootprint: targetMarked ? markedFootprint : width, markerLength: DEFAULT_MARKER_SIZE + width };
 }

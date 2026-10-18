@@ -1,4 +1,6 @@
 import type { AstEdge, NodeSide, Point } from "../../model.js";
+import { distance, inflate, segmentBounds, segmentDistance, segments, SpatialIndex } from "./geometry.js";
+import { requiredPitch } from "./validate.js";
 import { edgeMetrics } from "../../render/edge-metrics.js";
 import type { Endpoint, Scene, SceneNode } from "./types.js";
 
@@ -88,6 +90,124 @@ export function allocatePorts(scene: Scene, choices: ReadonlyMap<string, SideCho
         const endpoints = group.map((entry, i) => endpoint(scene, entry.edge, entry.source, entry.side, positions[i]!));
         pending.set(key, endpoints);
         for (const terminal of endpoints) { const pair = assigned.get(terminal.edgeId) ?? []; pair[terminal.source ? 0 : 1] = terminal; assigned.set(terminal.edgeId, pair); }
+    }
+    // In a short facing gap, align attachment groups before searching paths.
+    // Otherwise two legal 40-unit terminal runs can leave no room for a tiny
+    // offset, even though a straight route exists after a movable slot shift.
+    const anchored = new Set<string>();
+    const shiftGroup = (key: string, delta: number): boolean => {
+        if (anchored.has(key)) return false;
+        const group = pending.get(key)!; const first = group[0]!;
+        const node = scene.byId.get(first.nodeId)!;
+        const axis = vertical(first.side) ? "x" : "y";
+        const origin = vertical(first.side) ? node.x : node.y;
+        const length = sideLength(node, first.side);
+        if (group.some((terminal) => terminal.point[axis] + delta - origin < scene.policy.cornerClearance + terminal.footprint / 2 - scene.policy.epsilon || terminal.point[axis] + delta - origin > length - scene.policy.cornerClearance - terminal.footprint / 2 + scene.policy.epsilon)) return false;
+        for (const terminal of group) terminal.point[axis] += delta;
+        return true;
+    };
+    const shiftRange = (key: string): [number, number] => {
+        if (anchored.has(key)) return [0, 0];
+        const group = pending.get(key)!; const node = scene.byId.get(group[0]!.nodeId)!;
+        const axis = vertical(group[0]!.side) ? "x" : "y";
+        const origin = vertical(group[0]!.side) ? node.x : node.y;
+        const length = sideLength(node, group[0]!.side);
+        return [Math.max(...group.map((t) => origin + scene.policy.cornerClearance + t.footprint / 2 - t.point[axis])), Math.min(...group.map((t) => origin + length - scene.policy.cornerClearance - t.footprint / 2 - t.point[axis]))];
+    };
+    for (const edge of scene.edges) {
+        const pair = assigned.get(edge.id)!; const source = pair[0]!; const target = pair[1]!;
+        if (vertical(source.side) !== vertical(target.side) || source.side === target.side) continue;
+        const a = scene.byId.get(edge.source)!; const b = scene.byId.get(edge.target)!;
+        const axis = vertical(source.side) ? "x" : "y";
+        const gap = vertical(source.side) ? source.side === "bottom" ? b.y - a.y - a.height : a.y - b.y - b.height : source.side === "right" ? b.x - a.x - a.width : a.x - b.x - b.width;
+        if (gap < 0 || gap > 2 * scene.policy.terminalRun + scene.policy.epsilon) continue;
+        const sourceKey = `${source.nodeId}\u0000${source.side}`; const targetKey = `${target.nodeId}\u0000${target.side}`;
+        const delta = source.point[axis] - target.point[axis];
+        if (Math.abs(delta) <= scene.policy.epsilon || shiftGroup(targetKey, delta) || shiftGroup(sourceKey, -delta)) { anchored.add(sourceKey); anchored.add(targetKey); } else {
+            const sourceRange = shiftRange(sourceKey); const targetRange = shiftRange(targetKey);
+            const lower = Math.max(source.point[axis] + sourceRange[0], target.point[axis] + targetRange[0]);
+            const upper = Math.min(source.point[axis] + sourceRange[1], target.point[axis] + targetRange[1]);
+            if (lower <= upper + scene.policy.epsilon) {
+                const position = Math.max(lower, Math.min(upper, (source.point[axis] + target.point[axis]) / 2));
+                if (!anchored.has(sourceKey)) shiftGroup(sourceKey, position - source.point[axis]);
+                if (!anchored.has(targetKey)) shiftGroup(targetKey, position - target.point[axis]);
+                anchored.add(sourceKey); anchored.add(targetKey);
+            }
+        }
+    }
+    const protectedEndpoints = new Set<Endpoint>();
+    // Different marker footprints can give corresponding side groups different
+    // pitches. Align individual short connections within the remaining slack;
+    // translating a whole group cannot solve that case.
+    for (const edge of scene.edges) {
+        const pair = assigned.get(edge.id)!; const source = pair[0]!; const target = pair[1]!;
+        if (source.side === target.side || vertical(source.side) !== vertical(target.side)) continue;
+        const axis = vertical(source.side) ? "x" : "y";
+        const normal = vertical(source.side) ? "y" : "x";
+        const gap = (target.point[normal] - source.point[normal]) * SIDE_VECTOR[source.side][normal];
+        if (gap < 0 || gap > 2 * scene.policy.terminalRun + scene.policy.epsilon) continue;
+        const fits = (terminal: Endpoint, position: number): boolean => {
+            if (protectedEndpoints.has(terminal)) return Math.abs(terminal.point[axis] - position) <= scene.policy.epsilon;
+            const node = scene.byId.get(terminal.nodeId)!;
+            const origin = node[axis]; const margin = scene.policy.cornerClearance + terminal.footprint / 2;
+            return position >= origin + margin - scene.policy.epsilon && position <= origin + sideLength(node, terminal.side) - margin + scene.policy.epsilon
+                && pending.get(`${terminal.nodeId}\u0000${terminal.side}`)!.every((other) => other === terminal || Math.abs(other.point[axis] - position) >= Math.max(scene.config.edgeSpacing, (other.footprint + terminal.footprint) / 2 + scene.policy.minVisibleGap) - scene.policy.epsilon);
+        };
+        for (const position of [target.point[axis], source.point[axis], (source.point[axis] + target.point[axis]) / 2]) {
+            if (!fits(source, position) || !fits(target, position)) continue;
+            source.point[axis] = target.point[axis] = position;
+            protectedEndpoints.add(source); protectedEndpoints.add(target); break;
+        }
+    }
+    for (const edge of scene.edges) {
+        const pair = assigned.get(edge.id)!; const source = pair[0]!; const target = pair[1]!;
+        if (source.side !== target.side && vertical(source.side) === vertical(target.side) && (vertical(source.side) ? Math.abs(source.point.x - target.point.x) : Math.abs(source.point.y - target.point.y)) <= scene.policy.epsilon && distance(source.point, target.point) <= 2 * scene.policy.terminalRun + scene.policy.epsilon) { protectedEndpoints.add(source); protectedEndpoints.add(target); }
+    }
+    const allTerminals = scene.edges.flatMap((edge) => assigned.get(edge.id)!);
+    const terminalSegment = (terminal: Endpoint) => segments([{ ...terminal.point }, escape(scene, terminal)], terminal.edgeId)[0]!;
+    let terminalIndex = new SpatialIndex<{ terminal: Endpoint; ordinal: number }>();
+    const terminalSegments = new Map<Endpoint, ReturnType<typeof terminalSegment>>();
+    const maxPitch = Math.max(scene.config.edgeSpacing, ...scene.edges.map((edge) => (edge.width ?? 1) + scene.policy.minVisibleGap));
+    const rebuildTerminals = () => {
+        terminalIndex = new SpatialIndex(); terminalSegments.clear();
+        allTerminals.forEach((terminal, ordinal) => {
+            const segment = terminalSegment(terminal); terminalSegments.set(terminal, segment);
+            terminalIndex.add(segmentBounds(segment), { terminal, ordinal });
+        });
+    };
+    rebuildTerminals();
+    const moveFreeTerminal = (terminal: Endpoint, other: Endpoint): boolean => {
+        if (protectedEndpoints.has(terminal)) return false;
+        const group = pending.get(`${terminal.nodeId}\u0000${terminal.side}`)!;
+        const node = scene.byId.get(terminal.nodeId)!; const axis = vertical(terminal.side) ? "x" : "y";
+        const origin = vertical(terminal.side) ? node.x : node.y; const length = sideLength(node, terminal.side);
+        const pitch = requiredPitch(scene, scene.edgeById.get(terminal.edgeId)!, scene.edgeById.get(other.edgeId)!);
+        const candidates = [other.point[axis] - pitch, other.point[axis] + pitch].sort((a, b) => Math.abs(a - terminal.point[axis]) - Math.abs(b - terminal.point[axis]) || a - b);
+        for (const position of candidates) {
+            const margin = scene.policy.cornerClearance + terminal.footprint / 2;
+            if (position < origin + margin - scene.policy.epsilon || position > origin + length - margin + scene.policy.epsilon) continue;
+            if (group.some((t) => t !== terminal && Math.abs(t.point[axis] - position) < Math.max(scene.config.edgeSpacing, (t.footprint + terminal.footprint) / 2 + scene.policy.minVisibleGap) - scene.policy.epsilon)) continue;
+            const previous = terminal.point[axis]; terminal.point[axis] = position;
+            const candidate = terminalSegment(terminal);
+            const valid = terminalIndex.query(inflate(segmentBounds(candidate), maxPitch)).every(({ terminal: t }) => t.edgeId === terminal.edgeId || candidate.horizontal !== terminalSegments.get(t)!.horizontal || segmentDistance(candidate, terminalSegments.get(t)!) >= requiredPitch(scene, scene.edgeById.get(terminal.edgeId)!, scene.edgeById.get(t.edgeId)!) - scene.policy.epsilon);
+            if (valid) { rebuildTerminals(); return true; }
+            terminal.point[axis] = previous;
+        }
+        return false;
+    };
+    // Resolve competing access runs without moving already aligned direct slots.
+    for (let pass = 0; pass < 4; pass++) {
+        let moved = false;
+        for (let i = 0; i < allTerminals.length; i++) {
+            const a = allTerminals[i]!;
+            for (const { terminal: b, ordinal } of terminalIndex.query(inflate(segmentBounds(terminalSegments.get(a)!), maxPitch))) {
+                if (ordinal <= i || a.edgeId === b.edgeId) continue;
+                const first = terminalSegments.get(a)!; const second = terminalSegments.get(b)!;
+                if (first.horizontal !== second.horizontal || segmentDistance(first, second) >= requiredPitch(scene, scene.edgeById.get(a.edgeId)!, scene.edgeById.get(b.edgeId)!) - scene.policy.epsilon) continue;
+                if (moveFreeTerminal(b, a) || moveFreeTerminal(a, b)) moved = true;
+            }
+        }
+        if (!moved) break;
     }
     scene.reservations.endpoints.clear();
     for (const [key, endpoints] of pending) scene.reservations.endpoints.set(key, endpoints);
