@@ -95,11 +95,11 @@ Explicit preview choices survive successful source edits and theme changes while
 
 ## Stable layout
 
-DrawDSL positions the full architecture and routes all edges together, including initially hidden edges. A visibility switch does not call the compiler, ELK, or libavoid.
+DrawDSL positions the full architecture and routes all edges together, including initially hidden edges. A visibility switch does not call the compiler, placement engine, or libavoid.
 
 The current diagrams.net viewer changes native layer visibility in place. Nodes, edge waypoints, labels, zoom, and pan remain stable during switches. An older viewer without the graph callback can redraw the cached XML without another layout pass.
 
-Editing the actual topology can still change the automatic layout. Visibility layers are not the same as ELK layout ranks. The `layer-spacing` directive still controls spacing between layout ranks; it does not separate connection layers.
+Changing node declarations, sizes, or layout settings can change placement; changing connections alone does not. The `layer-spacing` directive sets gaps between consecutive objects in directional rows or columns; it does not separate connection layers.
 
 ## Native draw.io export
 

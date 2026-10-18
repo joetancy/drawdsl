@@ -1,5 +1,4 @@
-import { routeEdges } from "@mr_mint/elkjs-libavoid";
-import type { ElkNode, ElkPort } from "elkjs/lib/elk-api.js";
+import { routeEdges } from "./libavoid.js";
 import type { LayoutConfig } from "../config.js";
 import { isContainer, isLayoutOnly, isRenderable, type AstEdge, type FlatLayoutNode, type Point, type RoutedEdge } from "../model.js";
 import { byDeclarationOrder, simplifyWaypoints } from "./common.js";
@@ -12,25 +11,6 @@ type Rect = { x: number; y: number; width: number; height: number };
 type LineSegment = { start: Point; end: Point; horizontal: boolean };
 type Segment = LineSegment & { path: RoutePath; index: number };
 type SegmentScore = "conflict" | "excess" | "shared";
-
-function portId(nodeId: string, side: NonNullable<AstEdge["sourceSide"]>): string {
-    return `__drawdsl_${nodeId}_${side}_port`;
-}
-
-function portsFor(node: FlatLayoutNode, edges: AstEdge[]): ElkPort[] {
-    const sides = new Set<NonNullable<AstEdge["sourceSide"]>>();
-    for (const edge of edges) {
-        if (edge.source === node.id && edge.sourceSide) sides.add(edge.sourceSide);
-        if (edge.target === node.id && edge.targetSide) sides.add(edge.targetSide);
-    }
-    return [...sides].map((side) => ({
-        id: portId(node.id, side),
-        x: side === "left" ? 0 : side === "right" ? node.width : node.width / 2,
-        y: side === "top" ? 0 : side === "bottom" ? node.height : node.height / 2,
-        width: 0,
-        height: 0,
-    }));
-}
 
 function visibleContainerAncestors(id: string, nodesById: Map<string, FlatLayoutNode>): Set<string> {
     const result = new Set<string>();
@@ -56,7 +36,7 @@ function routingGroups(nodes: FlatLayoutNode[], edges: AstEdge[]): RoutingGroup[
     return [...groups.values()];
 }
 
-function routingGraph(nodes: FlatLayoutNode[], group: RoutingGroup): ElkNode {
+function routingObstacles(nodes: FlatLayoutNode[], group: RoutingGroup): FlatLayoutNode[] {
     const nodesById = new Map(nodes.map((node) => [node.id, node]));
     const endpoints = new Set(group.edges.flatMap((edge) => [edge.source, edge.target]));
     const blockingContainers = new Set(nodes.filter((node) => isContainer(node) && !isLayoutOnly(node) && !group.excludedContainers.has(node.id)).map((node) => node.id));
@@ -68,34 +48,18 @@ function routingGraph(nodes: FlatLayoutNode[], group: RoutingGroup): ElkNode {
         }
         return false;
     };
-    const children: ElkNode[] = nodes.filter((node) => {
+    return nodes.filter((node) => {
         if (!isRenderable(node)) return false;
         if (endpoints.has(node.id)) return true;
         if (hasBlockingAncestor(node)) return false;
         return !isContainer(node) || blockingContainers.has(node.id);
-    }).map((node) => ({ id: node.id, x: node.x, y: node.y, width: node.width, height: node.height, ports: portsFor(node, group.edges) }));
-    return {
-        id: "root",
-        children,
-        edges: group.edges.map((edge) => ({
-            id: edge.id,
-            sources: [edge.sourceSide ? portId(edge.source, edge.sourceSide) : edge.source],
-            targets: [edge.targetSide ? portId(edge.target, edge.targetSide) : edge.target],
-        })),
-    };
+    });
 }
 
 async function routeWithContainerObstacles(nodes: FlatLayoutNode[], edges: AstEdge[], config: LayoutConfig, quality: RoutingQuality): Promise<Map<string, Route>> {
     const routes = new Map<string, Route>();
     for (const group of routingGroups(nodes, edges)) {
-        const groupRoutes = await routeEdges(routingGraph(nodes, group), {
-            shapeBufferDistance: config.edgeEndpointClearance,
-            idealNudgingDistance: config.edgeSpacing,
-            nudgeOrthogonalSegmentsConnectedToShapes: quality === "beautiful",
-            nudgeOrthogonalTouchingColinearSegments: quality === "beautiful",
-            nudgeSharedPathsWithCommonEndPoint: quality === "beautiful",
-            performUnifyingNudgingPreprocessingStep: quality === "beautiful",
-        });
+        const groupRoutes = await routeEdges(routingObstacles(nodes, group), group.edges, config, quality);
         for (const [id, route] of groupRoutes) routes.set(id, route);
     }
     return routes;
@@ -103,7 +67,7 @@ async function routeWithContainerObstacles(nodes: FlatLayoutNode[], edges: AstEd
 
 function routeObstacles(nodes: FlatLayoutNode[], edge: AstEdge): Rect[] {
     const group = routingGroups(nodes, [edge])[0]!;
-    return (routingGraph(nodes, group).children ?? [])
+    return routingObstacles(nodes, group)
         .filter((node) => node.id !== edge.source && node.id !== edge.target)
         .map((node) => ({ x: node.x ?? 0, y: node.y ?? 0, width: node.width ?? 0, height: node.height ?? 0 }));
 }

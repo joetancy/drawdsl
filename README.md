@@ -2,7 +2,7 @@
 
 > A vibe-coded 🧑‍💻 architecture DSL that turns infrastructure ideas into editable draw.io diagrams 📐
 
-`drawdsl` converts a small, namespaced architecture language into native draw.io XML. It ships with AWS icons ☁️, editable text, remote images and groups, ELK orthogonal routing, and first-class connection layers for switching between data flows without duplicating the architecture.
+`drawdsl` converts a small, namespaced architecture language into native draw.io XML. It ships with AWS icons ☁️, editable text, remote images and groups, deterministic placement and orthogonal routing, and first-class connection layers for switching between data flows without duplicating the architecture.
 
 ## Native cloud resources
 
@@ -159,7 +159,7 @@ layer audit "Audit flow" [color=#7C3AED, visible=false] {
 
 The ID `connections` is reserved for the implicit default layer. Layer IDs and node IDs use separate namespaces.
 
-Use the preview checkboxes, **All flows**, **Architecture only**, or **Reset layers** to compare flows without recompiling, rerunning ELK, or rerouting edges. Nodes, waypoints, labels, zoom, and pan remain stable. Preview choices survive edits and theme changes, but do not change the source or canonical export. Use `visible=false` in the DSL when a flow should be saved or shared as initially hidden.
+Use the preview checkboxes, **All flows**, **Architecture only**, or **Reset layers** to compare flows without recompiling, repositioning nodes, or rerouting edges. Nodes, waypoints, labels, zoom, and pan remain stable. Preview choices survive edits and theme changes, but do not change the source or canonical export. Use `visible=false` in the DSL when a flow should be saved or shared as initially hidden.
 
 The preview's **Beautify routes** option adds route nudging and cleanup for more polished spacing. Turn it off for much faster previews on large diagrams; routes remain orthogonal but may be less evenly spaced. The option is on by default, and the selected quality is used for `.drawio` downloads. CLI generation keeps beautified routing by default.
 
@@ -180,7 +180,7 @@ npm run generate -- examples/flows.drawdsl flows.drawio
 | `core:image` | Image loaded from an HTTP(S) URL |
 | `core:box` | Generic editable resource box |
 | `core:group` | Provider-neutral container |
-| `core:layout` | Invisible structural container for ELK layout |
+| `core:layout` | Invisible structural container for placement |
 | `core:spacer` | Anonymous invisible, icon-sized layout gap |
 
 `core:text` may omit its ID when it is only an annotation: `core:text "Deployment notes"`. DrawDSL assigns it an internal ID automatically. Supply an ID when the text node needs to be referenced by an edge.
@@ -234,7 +234,7 @@ api --> jobs
 worker --> records
 ```
 
-`col N` sets a container’s direct-child grid column count. Child subtrees are first sized, then placed into an exact declaration-ordered grid. When omitted, containers automatically use `ceil(sqrt(child count))` columns (six children use three columns; nine use three). Each column uses the width of its widest child, each row uses the height of its tallest child, and smaller children are centered within their cells. ELK uses those finished bounds when laying out the surrounding visible container. Resources inside a grid can still have edges. `core:layout` cannot be used as an edge endpoint.
+`col N` sets a container’s direct-child grid column count. Child subtrees are first sized, then placed into an exact declaration-ordered grid. When omitted, containers automatically use `ceil(sqrt(child count))` columns (six children use three columns; nine use three). Each column uses the width of its widest child, each row uses the height of its tallest child, and smaller children are centered within their cells. The placement engine uses those finished bounds when laying out the surrounding container. Resources inside a grid can still have edges. `core:layout` cannot be used as an edge endpoint.
 
 Layout settings use the same flat, hyphenated syntax as the existing directives. Document-level values apply throughout the diagram; a setting inside a container applies to its descendants, until overridden inside a nested container:
 
@@ -254,11 +254,11 @@ core:layout application_grid {
 
 `direction` accepts `right`, `left`, `down`, or `up`. `node-spacing`, `layer-spacing`, and `edge-spacing` accept integer pixel values from 1 to 10000; `padding` accepts 0 to 10000 and applies equally to all four sides. `col` accepts 1 to 10000 and must be inside a container with at least one child. `edge-spacing` is document-only. Each directive may be set only once per document or container; duplicates fail. Partial configuration is supported.
 
-`layer-spacing` controls ELK layout ranks, not connection visibility layers.
+`layer-spacing` sets the edge-to-edge gap between consecutive objects in directional rows or columns, including disconnected objects. It defaults to 240px and can be overridden on a directed container. `node-spacing` controls gaps in grids. Explicit `col` uses grid spacing even when a direction or `layer-spacing` is also set. Connection visibility layers do not affect either setting.
 
 Labels support `\n`, `\"`, and `\\` escapes, including literal multiline quoted labels; CRLF line endings parse like LF. Errors report the offending source line in both the CLI and the playground, where a Go-to-line button focuses the editor.
 
-When omitted, root nodes use 240px spacing, resources inside containers use 80px, container-only siblings use 160px, layout ranks use 240px, and routed edge lanes use 20px. Root padding is 40px; visible containers use 40px vertically and 80px horizontally; invisible `core:layout` containers have no padding. Explicit document-level `node-spacing` or `padding` replaces these tiered defaults.
+When omitted, directional rows and columns use 240px gaps, resource grids use 80px gaps, container-only grids use 160px gaps, and routed edge lanes use 20px. Root padding is 40px; visible containers use 40px vertically and 80px horizontally; invisible `core:layout` containers have no padding. Explicit document-level `node-spacing` or `padding` replaces these tiered defaults.
 
 Containers can also override the document flow direction for their non-grid children:
 
@@ -270,9 +270,9 @@ core:group workers {
 }
 ```
 
-Container directions support `right`, `left`, `down`, and `up`. A local `direction` opts that container into ELK layout; explicit `col` remains grid-ordered and takes precedence. The document direction still controls only the top-level layout.
+Container directions support `right`, `left`, `down`, and `up`. A local `direction` arranges children in a single row (`right` or `left`) or column (`down` or `up`); explicit `col` remains grid-ordered and takes precedence. The document direction still controls only the top-level layout.
 
-ELK positions the hierarchy and the orthogonal router uses the completed geometry. Visible containers unrelated to either endpoint remain routing obstacles, while source and destination ancestor containers stay traversable so connections can enter and leave them. `core:layout` is never an obstacle. Draw.io receives the resulting bendpoints and attachment points.
+The custom placement engine positions the hierarchy in declaration order, independently of connections. Root objects use the document direction; `left` and `up` place the first declared object at the right or bottom. Mixed-size objects are centered across the row or column. The orthogonal router uses the completed geometry. Visible containers unrelated to either endpoint remain routing obstacles, while source and destination ancestor containers stay traversable so connections can enter and leave them. `core:layout` is never an obstacle. Draw.io receives the resulting bendpoints and attachment points.
 
 `edge-spacing` sets the target pitch for clear, overlapping parallel route segments. The obstacle-aware cleanup equalizes movable interior runs and separates closer lanes; fixed endpoint stubs, junctions, and obstacles can prevent uniform spacing near nodes or turns. A straight route is not bent solely to create a parallel lane. Unrelated visible container borders receive the internal 40px routing clearance; source and destination ancestors remain traversable. Perpendicular crossings are allowed and do not affect routing.
 
@@ -349,6 +349,6 @@ Use **Saved** to keep named diagrams in this browser's local storage (via **Save
 ## Recent fixes
 
 - Labels decode `\n`, `\"`, and `\\` in a single pass, so a literal `\\n` stays backslash-plus-n instead of becoming a newline.
-- Parallel edges between the same nodes are all passed to ELK instead of being collapsed to one.
+- Parallel edges between the same nodes retain distinct routes.
 - The playground skill dialog loads `SKILL.md` at build time instead of shipping a second copy in `index.html`.
 - CI runs type-check, lint, and tests on pull requests as well as `main`.

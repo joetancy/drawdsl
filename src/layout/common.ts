@@ -1,5 +1,5 @@
 import { DRAWING_DEFAULTS } from "../config.js";
-import type { AstNode, Direction, FlatLayoutNode, Point } from "../model.js";
+import type { AstNode, FlatLayoutNode, Point } from "../model.js";
 
 export function dimensions(node: AstNode): { width: number; height: number } {
     if (node.definition.layoutOnly) return { width: 1, height: 1 };
@@ -55,5 +55,3 @@ export function sharedContainerOrigin(source: string, target: string, layoutNode
     }
     return { x: 0, y: 0 };
 }
-
-export function elkDirection(direction: Direction): string { return { right: "RIGHT", left: "LEFT", down: "DOWN", up: "UP" }[direction]; }

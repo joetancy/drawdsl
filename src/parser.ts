@@ -6,7 +6,6 @@ const EDGE_RE = /^(?:([TRBLtrbl]):)?([A-Za-z_][\w-]*)\s*(<-->|<-\.->|-->|-\.->|-
 const CHAIN_OPERATOR_RE = /\s*(<-->|<-\.->|-->|-\.->|---|-\.-)\s*/g;
 const ENDPOINT_RE = /^(?:([TRBLtrbl]):)?([A-Za-z_][\w-]*)$/;
 const DIRECTION_RE = /^direction\s+(right|left|down|up)$/;
-const DEFAULT_LAYOUT_RE = /^layout\s+elk$/;
 const GRID_COLUMNS_RE = /^(col|grid-columns)\s+(\S+)$/;
 const LAYOUT_SETTING_RE = /^(node-spacing|layer-spacing|edge-spacing|padding)(?:\s+(.*))?$/;
 const COLOR_DECL_RE = /^color\s+([A-Za-z_][\w-]*)\s*=\s*(#\S+)$/;
@@ -197,7 +196,7 @@ export function parseDsl(source: string): DocumentAst {
         // Parse a complete chain first: a selector colon is not an edge label separator.
         const chain = parseEdgeChain(line);
         const edgeMatch = chain ? null : line.match(EDGE_RE);
-        if (activeLayer && !edgeMatch && !chain && (COLOR_DECL_RE.test(line) || DEFAULT_LAYOUT_RE.test(line) || DIRECTION_RE.test(line) || GRID_COLUMNS_RE.test(line) || LAYOUT_SETTING_RE.test(line))) {
+        if (activeLayer && !edgeMatch && !chain && (COLOR_DECL_RE.test(line) || DIRECTION_RE.test(line) || GRID_COLUMNS_RE.test(line) || LAYOUT_SETTING_RE.test(line))) {
             throw new DslError(`Line ${lineNumber}: only nodes, groups, and edges are allowed inside layer ${activeLayer.id}`, lineNumber);
         }
         const colorMatch = line.match(COLOR_DECL_RE);
@@ -208,10 +207,6 @@ export function parseDsl(source: string): DocumentAst {
             if (!color) throw new DslError(`Line ${lineNumber}: color must be a 3- or 6-digit hex value`, lineNumber);
             if (colors.has(name)) throw new DslError(`Line ${lineNumber}: color ${name} is already defined`, lineNumber);
             colors.set(name, color);
-            continue;
-        }
-        if (DEFAULT_LAYOUT_RE.test(line)) {
-            if (stack.length) throw new DslError(`Line ${lineNumber}: layout must be top-level`, lineNumber);
             continue;
         }
         const directionMatch = line.match(DIRECTION_RE);

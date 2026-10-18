@@ -1,7 +1,7 @@
 import { performance } from "node:perf_hooks";
 import process from "node:process";
 import { parseDsl } from "../src/parser.js";
-import { positionWithElk } from "../src/layout/elk.js";
+import { positionDocument } from "../src/layout/placement.js";
 import { routeDiagram } from "../src/layout/routing.js";
 import { renderDrawio } from "../src/render/drawio.js";
 
@@ -60,7 +60,7 @@ async function measure(label: string, resources: number, quality: "beautiful" | 
     // Warm-up.
     for (let i = 0; i < 2; i += 1) {
         const ast = parseDsl(dsl);
-        const placed = await positionWithElk(ast, ast.layout);
+        const placed = positionDocument(ast, ast.layout);
         const routed = await routeDiagram(placed, ast.edges, ast.layout, quality);
         renderDrawio(placed, routed);
     }
@@ -69,7 +69,7 @@ async function measure(label: string, resources: number, quality: "beautiful" | 
         const ast = parseDsl(dsl);
         parseSamples.push(performance.now() - start);
         start = performance.now();
-        const placed = await positionWithElk(ast, ast.layout);
+        const placed = positionDocument(ast, ast.layout);
         placeSamples.push(performance.now() - start);
         start = performance.now();
         const routed = await routeDiagram(placed, ast.edges, ast.layout, quality);

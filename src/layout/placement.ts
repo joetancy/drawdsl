@@ -1,11 +1,6 @@
-import ELK from "elkjs/lib/elk.bundled.js";
-import type { ElkExtendedEdge, ElkNode } from "elkjs/lib/elk-api.js";
 import type { Insets, LayoutConfig } from "../config.js";
 import { isContainer, isLayoutOnly, type AstNode, type DocumentAst, type FlatLayoutNode } from "../model.js";
-import { byDeclarationOrder, dimensions, elkDirection, flattenAst } from "./common.js";
-
-type ElkEngine = { layout(graph: ElkNode): Promise<ElkNode> };
-type ElkConstructor = new () => ElkEngine;
+import { byDeclarationOrder, dimensions } from "./common.js";
 
 type PositionedNode = {
     ast: AstNode;
@@ -22,36 +17,11 @@ type LocalLayout = {
     height: number;
 };
 
-function directOwner(container: AstNode | undefined, id: string, nodesById: Map<string, AstNode>): string | undefined {
-    let current = nodesById.get(id);
-    while (current) {
-        if (container ? current.parentId === container.id : current.parentId === undefined) return current.id;
-        current = current.parentId ? nodesById.get(current.parentId) : undefined;
-    }
-    return undefined;
-}
-
-function projectedEdges(container: AstNode | undefined, children: PositionedNode[], ast: DocumentAst, nodesById: Map<string, AstNode>): ElkExtendedEdge[] {
-    const childIds = new Set(children.map((child) => child.ast.id));
-    const edges: ElkExtendedEdge[] = [];
-    for (const edge of ast.edges) {
-        const source = directOwner(container, edge.source, nodesById);
-        const target = directOwner(container, edge.target, nodesById);
-        if (!source || !target || source === target || !childIds.has(source) || !childIds.has(target)) continue;
-        edges.push({ id: `${container?.id ?? "root"}_${edges.length}`, sources: [source], targets: [target] });
-    }
-    return edges;
-}
-
 const allSides = (value: number): Insets => ({ top: value, right: value, bottom: value, left: value });
 
 function insets(node: AstNode, config: LayoutConfig): Insets {
     if (node.layout?.padding !== undefined) return allSides(node.layout.padding);
     return isLayoutOnly(node) ? config.padding.layoutOnly : config.padding.container;
-}
-
-function padding(value: Insets): string {
-    return `[top=${value.top},left=${value.left},bottom=${value.bottom},right=${value.right}]`;
 }
 
 function nodeSpacing(container: AstNode | undefined, children: PositionedNode[], config: LayoutConfig, inheritedSpacing?: number): number {
@@ -97,39 +67,37 @@ function layoutGrid(container: AstNode, children: PositionedNode[], config: Layo
     };
 }
 
-async function layoutChildren(elk: ElkEngine, container: AstNode | undefined, children: PositionedNode[], ast: DocumentAst, nodesById: Map<string, AstNode>, config: LayoutConfig, inheritedSpacing?: number): Promise<LocalLayout> {
+function layoutChildren(container: AstNode | undefined, children: PositionedNode[], config: LayoutConfig, inheritedSpacing?: number): LocalLayout {
     if (!children.length) return { children, width: container ? dimensions(container).width : 0, height: container ? dimensions(container).height : 0 };
     if (container && (container.layout?.gridColumns || container.layout?.direction === undefined)) return layoutGrid(container, children, config, inheritedSpacing);
-    const layoutOptions: Record<string, string> = {
-        "elk.algorithm": "layered",
-        "elk.padding": padding(container ? insets(container, config) : config.padding.root),
-        "elk.spacing.nodeNode": String(nodeSpacing(container, children, config, inheritedSpacing)),
-        "elk.layered.spacing.nodeNodeBetweenLayers": String(container?.layout?.layerSpacing ?? config.layerSpacing),
-        "elk.layered.considerModelOrder.strategy": "NODES_AND_EDGES",
-        "elk.direction": elkDirection(container?.layout?.direction ?? config.direction),
-    };
-    const graph: ElkNode = {
-        id: container?.id ?? "root",
-        children: children.map((child) => ({ id: child.ast.id, width: child.width, height: child.height })),
-        edges: projectedEdges(container, children, ast, nodesById),
-        layoutOptions,
-    };
-    const result = await elk.layout(graph);
-    const resultById = new Map((result.children ?? []).map((child) => [child.id, child]));
+    const direction = container?.layout?.direction ?? config.direction;
+    const horizontal = direction === "right" || direction === "left";
+    const reverse = direction === "left" || direction === "up";
+    const spacing = container?.layout?.layerSpacing ?? config.layerSpacing;
+    const inset = container ? insets(container, config) : config.padding.root;
+    const mainSize = children.reduce((total, child) => total + (horizontal ? child.width : child.height), 0) + (children.length - 1) * spacing;
+    const crossSize = Math.max(...children.map((child) => horizontal ? child.height : child.width));
+    let offset = 0;
     for (const child of children) {
-        const positioned = resultById.get(child.ast.id);
-        child.x = positioned?.x ?? 0;
-        child.y = positioned?.y ?? 0;
+        const size = horizontal ? child.width : child.height;
+        const main = reverse ? mainSize - offset - size : offset;
+        const cross = (crossSize - (horizontal ? child.height : child.width)) / 2;
+        child.x = inset.left + (horizontal ? main : cross);
+        child.y = inset.top + (horizontal ? cross : main);
+        offset += size + spacing;
     }
-    return { children, width: result.width ?? 0, height: result.height ?? 0 };
+    return {
+        children,
+        width: inset.left + (horizontal ? mainSize : crossSize) + inset.right,
+        height: inset.top + (horizontal ? crossSize : mainSize) + inset.bottom,
+    };
 }
 
-async function positionNode(elk: ElkEngine, node: AstNode, ast: DocumentAst, nodesById: Map<string, AstNode>, config: LayoutConfig, inheritedSpacing?: number): Promise<PositionedNode> {
-    const children: PositionedNode[] = [];
+function positionNode(node: AstNode, config: LayoutConfig, inheritedSpacing?: number): PositionedNode {
     const childSpacing = node.layout?.nodeSpacing ?? inheritedSpacing;
-    for (const child of node.children) children.push(await positionNode(elk, child, ast, nodesById, config, childSpacing));
+    const children = byDeclarationOrder(node.children).map((child) => positionNode(child, config, childSpacing));
     if (!children.length) return { ast: node, children, x: 0, y: 0, ...dimensions(node) };
-    const local = await layoutChildren(elk, node, children, ast, nodesById, config, inheritedSpacing);
+    const local = layoutChildren(node, children, config, inheritedSpacing);
     const size = dimensions(node);
     return { ast: node, children, x: 0, y: 0, width: Math.max(size.width, local.width), height: Math.max(size.height, local.height) };
 }
@@ -146,10 +114,9 @@ function flatten(nodes: PositionedNode[]): FlatLayoutNode[] {
     return byDeclarationOrder(result);
 }
 
-export async function positionWithElk(ast: DocumentAst, config: LayoutConfig): Promise<FlatLayoutNode[]> {
-    const elk = new (ELK as unknown as ElkConstructor)();
-    const nodesById = flattenAst(ast.nodes);
-    const positioned = await Promise.all(ast.nodes.map((node) => positionNode(elk, node, ast, nodesById, config)));
-    await layoutChildren(elk, undefined, positioned, ast, nodesById, config);
+/** Places subtrees in declaration order; connections never affect placement. */
+export function positionDocument(ast: DocumentAst, config: LayoutConfig = ast.layout): FlatLayoutNode[] {
+    const positioned = byDeclarationOrder(ast.nodes).map((node) => positionNode(node, config));
+    layoutChildren(undefined, positioned, config);
     return flatten(positioned);
 }

@@ -7,10 +7,10 @@ import { EditorView } from "@codemirror/view";
 import { computeFoldRegions } from "./fold.js";
 import { registeredNamespaces, registeredSymbols, resolveSymbol } from "./symbols/registry.js";
 
-const directiveWords = /^(direction|layout|layer|node-spacing|layer-spacing|edge-spacing|padding|col|grid-columns|color)$/;
+const directiveWords = /^(direction|layer|node-spacing|layer-spacing|edge-spacing|padding|col|grid-columns|color)$/;
 const operators = /^(<-->|<-\.->|-->|-\.->|---|-\.-)$/;
 const symbols = registeredSymbols().map(({ label, detail }) => ({ label, detail, type: "type" }));
-const directiveCompletions: Completion[] = ["direction", "layout elk", "layer", "node-spacing", "layer-spacing", "edge-spacing", "padding", "col", "grid-columns", "color"].map((label) => ({ label, detail: "directive", type: "keyword" }));
+const directiveCompletions: Completion[] = ["direction", "layer", "node-spacing", "layer-spacing", "edge-spacing", "padding", "col", "grid-columns", "color"].map((label) => ({ label, detail: "directive", type: "keyword" }));
 const endpointOperator = /(?:<-->|<-\.->|-->|-\.->|---|-\.-)\s*(?:[TRBLtrbl]:)?$/;
 const endpointIds = (source: string): Completion[] => {
     const namespaces = registeredNamespaces().join("|");
@@ -41,8 +41,8 @@ function dslCompletions(context: CompletionContext) {
         options = endpointIds(context.state.doc.toString());
     } else if (!lineBeforeWord.trim()) {
         options = [...directiveCompletions, ...symbols, ...endpointIds(context.state.doc.toString())];
-    } else if (/^(?:direction|layout)\s+$/.test(lineBeforeWord.trimStart())) {
-        options = (lineBeforeWord.trimStart().startsWith("direction") ? ["right", "left", "down", "up"] : ["elk"]).map((label) => ({ label, type: "keyword" }));
+    } else if (/^direction\s+$/.test(lineBeforeWord.trimStart())) {
+        options = ["right", "left", "down", "up"].map((label) => ({ label, type: "keyword" }));
     } else {
         return null;
     }

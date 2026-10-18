@@ -111,7 +111,7 @@ layer audit "Audit flow" [color=#7C3AED, visible=false] {
 
 An edge inside a layer block may explicitly name the same layer, but assigning a different layer is an error. An explicit edge `color` or `width` overrides the layer default.
 
-Layer switches do not change layout or routing. Preview switches are view state only: they are not written back to the DSL, share link, or export. Use `visible=false` in source when a flow should be saved or shared as initially hidden. The `layer-spacing` layout directive is unrelated to connection visibility layers.
+Layer switches do not change layout or routing. Preview switches are view state only: they are not written back to the DSL, share link, or export. Use `visible=false` in source when a flow should be saved or shared as initially hidden. The `layer-spacing` layout directive sets gaps between consecutive objects in directional rows or columns and is unrelated to connection visibility layers.
 
 Exported `.drawio` files use native draw.io layers. Nodes remain on Architecture; Connections and every named flow are root-level layers whose edges point to the shared nodes. The original DSL is embedded in the Architecture layer's `drawdslSource` custom property as a snapshot; edits made later in draw.io do not update it.
 
@@ -132,6 +132,8 @@ The compiler generates native, editable `.drawio` XML and embeds the exact input
 AWS aliases such as `aws:apigw`, `aws:igw`, `aws:kinesis`, `aws:nat`, `aws:nlb`, `aws:tgw`, `aws:tgwa`, and `aws:vpce` are supported.
 
 ## Layout
+
+Placement follows declaration order independently of connections. Root objects follow the document direction; containers use automatic grids unless a local direction is set. Explicit `col N` takes precedence over direction. `node-spacing` sets grid gaps; `layer-spacing` sets directional gaps.
 
 Document-level directives include `direction right|left|down|up`, `node-spacing N`, `layer-spacing N`, `edge-spacing N`, and `padding N`. Spacing directives accept integers from 1 to 10000 (`padding` allows 0); each directive may be set only once per document or container. Labels support `\n`, `\"`, and `\\`, including multiline quoted labels.
 

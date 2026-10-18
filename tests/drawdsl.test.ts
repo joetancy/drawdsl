@@ -17,7 +17,6 @@ test("requires namespaces and resolves aliases", () => {
     assert.equal(ast.nodes[0]?.symbol.name, "apigateway");
     assert.equal(ast.edges.length, 1);
     assert.throws(() => parseDsl("lambda handler"), /must be namespaced/);
-    assert.doesNotThrow(() => parseDsl("layout elk\naws:lambda handler"));
 });
 
 test("compiler boundary produces native draw.io XML", async () => {
@@ -764,7 +763,7 @@ test("straightening runs after border clearance moves the final lane", () => {
     assert.deepEqual(routes.get(edge.id)!.targetPoint, { x: 920, y: 915 });
 });
 
-test("container-scoped ELK direction controls local layered layout", async () => {
+test("container-scoped direction controls local declaration-ordered layout", async () => {
     const ast = parseDsl(`direction right
 core:group workers {
     direction down
@@ -843,7 +842,7 @@ test("container node-spacing propagates into nested groups and layout containers
     assert.equal(local("second").x - local("first").x - local("first").width, 9);
 });
 
-test("document layer spacing changes deterministic layered geometry", async () => {
+test("document layer spacing sets the directional gap", async () => {
     const layout = await layoutDocument(parseDsl(`layer-spacing 123
 aws:lambda source
 aws:sqs target

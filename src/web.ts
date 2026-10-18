@@ -1,7 +1,7 @@
 import "./web.css";
 import skillText from "../SKILL.md?raw";
 import starter from "../examples/example.drawdsl?raw";
-import { init as initRouter } from "@mr_mint/elkjs-libavoid";
+import { initRouter } from "./layout/libavoid.js";
 import { compileDrawDsl } from "./compiler.js";
 import { parseDsl } from "./parser.js";
 import { formatDsl } from "./formatter.js";
