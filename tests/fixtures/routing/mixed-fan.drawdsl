@@ -1,0 +1,7 @@
+core:box a
+core:box b
+core:box c
+a --- b
+b --- a
+c --- a
+a --- c

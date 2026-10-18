@@ -1,0 +1,10 @@
+node-spacing 30
+core:layout row {
+ col 3
+ core:box a
+ core:box obstacle
+ core:box b
+}
+a --- b
+a --- b
+a --- b

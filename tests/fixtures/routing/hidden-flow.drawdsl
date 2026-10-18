@@ -1,0 +1,6 @@
+core:box a
+core:box b
+layer hidden "Hidden" [visible=false] {
+ a --- b
+}
+a --- b

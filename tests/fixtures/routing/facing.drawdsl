@@ -1,0 +1,3 @@
+core:box a
+core:box b
+a --> b

@@ -1,0 +1,6 @@
+core:layout stack {
+ col 1
+ core:box a
+ core:box b
+}
+a --> b

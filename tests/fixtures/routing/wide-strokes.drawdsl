@@ -1,0 +1,4 @@
+core:box a
+core:box b
+a --- b [width=12]
+a --- b [width=8]

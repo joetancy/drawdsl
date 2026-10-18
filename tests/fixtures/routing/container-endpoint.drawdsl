@@ -1,0 +1,6 @@
+core:group group {
+ core:box a
+}
+core:box b
+group --> b
+a --> b

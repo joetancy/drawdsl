@@ -1,0 +1,9 @@
+core:box a
+core:box b
+R:a --- L:b [width=2]
+R:a --- L:b [width=2]
+R:a --- L:b [width=2]
+R:a --- L:b [width=2]
+R:a --- L:b [width=2]
+R:a --- L:b [width=2]
+R:a --- L:b [width=2]

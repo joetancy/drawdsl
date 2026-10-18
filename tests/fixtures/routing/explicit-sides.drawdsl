@@ -1,0 +1,4 @@
+core:box a
+core:box b
+T:a --> B:b
+R:a --> L:b

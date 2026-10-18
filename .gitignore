@@ -8,6 +8,7 @@ dist/
 !examples/
 !examples/**/*.drawdsl
 !examples/**/*.drawio
+!tests/fixtures/**/*.drawdsl
 
 # Local tooling noise
 *.log

@@ -1,0 +1,12 @@
+core:group outer {
+ core:group left {
+ core:box a
+ }
+ core:group blocker {
+ core:box obstacle
+ }
+ core:group right {
+ core:box b
+ }
+}
+a --> b

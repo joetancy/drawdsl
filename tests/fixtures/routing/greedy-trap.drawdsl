@@ -1,0 +1,9 @@
+core:layout grid {
+ col 2
+ core:box a
+ core:box b
+ core:box c
+ core:box d
+}
+R:a --- L:d
+R:c --- L:b
