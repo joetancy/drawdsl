@@ -1,8 +1,9 @@
+import { edgeMetrics } from "../../render/edge-metrics.js";
 import type { Point } from "../../model.js";
-import { distance, EPS, inflate, intersection, onSegment, segmentBounds, segmentDistance, segments, SpatialIndex } from "./geometry.js";
+import { distance, EPS, hitsRect, inflate, intersection, onSegment, segmentBounds, segmentDistance, segments, SpatialIndex } from "./geometry.js";
 import { escape } from "./ports.js";
 import type { CompletePath, Scene, Segment } from "./types.js";
-import { requiredPitch, validatePaths } from "./validate.js";
+import { markerEnvelope, requiredPitch, validatePaths } from "./validate.js";
 
 type Occupied = { segment: Segment; path: CompletePath };
 
@@ -47,6 +48,13 @@ export class LaneReservations {
     }
     clear(segment: Segment, edgeId: string): boolean {
         const current = this.scene.edgeById.get(edgeId)!;
+        for (const endpoints of this.scene.reservations.endpoints.values()) for (const terminal of endpoints) {
+            if (terminal.edgeId === edgeId) continue;
+            const metrics = edgeMetrics(this.scene.edgeById.get(terminal.edgeId)!);
+            if (!(terminal.source ? metrics.sourceMarked : metrics.targetMarked)) continue;
+            const envelope = markerEnvelope(terminal, metrics.markerLength);
+            if (hitsRect(segment, inflate(envelope, this.scene.policy.minVisibleGap + edgeMetrics(current).width / 2))) return false;
+        }
         for (const { segment: other } of this.nearby(segment, edgeId)) {
             if (other.edgeId === edgeId) continue;
             const pitch = requiredPitch(this.scene, current, this.scene.edgeById.get(other.edgeId)!);

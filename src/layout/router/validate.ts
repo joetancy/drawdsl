@@ -28,7 +28,7 @@ export function pathEndpoints(scene: Scene, path: CompletePath): Endpoint[] {
         { edgeId: edge.id, nodeId: edge.target, point: path.points.at(-1)!, side: path.targetSide, source: false, footprint: metrics.targetFootprint },
     ];
 }
-function markerEnvelope(endpoint: Endpoint, length: number): Rect {
+export function markerEnvelope(endpoint: Endpoint, length: number): Rect {
     const { point, side, footprint } = endpoint;
     const horizontal = side === "left" || side === "right";
     return {

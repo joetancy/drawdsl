@@ -27,3 +27,13 @@ export async function routeAllocated(nodes: readonly FlatLayoutNode[], edges: re
         throw error;
     } finally { options.onStats?.(stats); }
 }
+
+/** Full candidate pipeline; public production cutover remains gated. */
+export async function routeCandidate(nodes: readonly FlatLayoutNode[], edges: readonly AstEdge[], config: LayoutConfig, options: RoutingOptions = {}): Promise<Outcome> {
+    const { planScene } = await import("./planner.js");
+    const scene = createScene(nodes, edges, config); const stats = emptyStats();
+    try { return await planScene(scene, new Work(scene, stats, options)); } catch (error) {
+        if (error instanceof WorkStopped) return { kind: error.kind, reason: error.message, stats };
+        throw error;
+    } finally { options.onStats?.(stats); }
+}

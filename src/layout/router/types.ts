@@ -15,6 +15,7 @@ export type Policy = {
     attachmentStep: number;
     epsilon: number;
     maxRepairRounds: number;
+    maxCandidatesPerRound: number;
     maxRefinementPasses: number;
     maxSearchExpansions: number;
     maxTotalWork: number;
@@ -23,7 +24,7 @@ export type Policy = {
 export const ROUTING_POLICY: Readonly<Policy> = Object.freeze({
     minVisibleGap: 8, obstacleClearance: 12, borderClearance: 12, cornerClearance: 8,
     terminalRun: 40, coordinateStep: 0.01, attachmentStep: 0.0001, epsilon: 0.000001,
-    maxRepairRounds: 4, maxRefinementPasses: 2,
+    maxRepairRounds: 4, maxCandidatesPerRound: 12, maxRefinementPasses: 2,
     maxSearchExpansions: 50_000, maxTotalWork: 2_000_000, batchSize: 1024,
 });
 export type DiagnosticCategory = "missing" | "duplicate" | "non-finite" | "zero-length" | "diagonal" | "attachment" | "terminal-direction" | "terminal-run" | "capacity" | "obstacle" | "border" | "shared-span" | "pitch" | "self-intersection" | "touch" | "crossing" | "marker";

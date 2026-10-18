@@ -7,12 +7,14 @@ export class WorkStopped extends Error {
     constructor(readonly kind: "budget-exceeded" | "cancelled", message: string) { super(message); }
 }
 export class Work {
+    private lastYield = 0;
     constructor(readonly scene: Scene, readonly stats: RoutingStats, private readonly options: RoutingOptions = {}) {}
     async checkpoint(amount = 1): Promise<void> {
         this.stats.work += amount;
         if (this.options.signal?.aborted) throw new WorkStopped("cancelled", "Routing calculation cancelled");
         if (this.stats.work > this.scene.policy.maxTotalWork) throw new WorkStopped("budget-exceeded", "Total routing work budget exceeded");
-        if (this.stats.work % this.scene.policy.batchSize === 0) {
+        if (this.stats.work - this.lastYield >= this.scene.policy.batchSize) {
+            this.lastYield = this.stats.work;
             await new Promise<void>((resolve) => setTimeout(resolve, 0));
             if (this.options.signal?.aborted) throw new WorkStopped("cancelled", "Routing calculation cancelled");
         }

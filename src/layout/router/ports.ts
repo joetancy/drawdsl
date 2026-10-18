@@ -56,7 +56,7 @@ export type SideChoice = { source: NodeSide; target: NodeSide };
 export type Allocation = { ok: true; terminals: Map<string, [Endpoint, Endpoint]> } | { ok: false; edgeId: string; reason: string; proven: boolean };
 
 /** All incident endpoints, including loops, share one side-capacity calculation. */
-export function allocatePorts(scene: Scene, choices: ReadonlyMap<string, SideChoice>, reverseOrder = false): Allocation {
+export function allocatePorts(scene: Scene, choices: ReadonlyMap<string, SideChoice>, reverseOrder = false, slotVariant = 0): Allocation {
     const groups = new Map<string, { edge: AstEdge; source: boolean; side: NodeSide; footprint: number; remote: number }[]>();
     for (const edge of scene.edges) {
         const choice = choices.get(edge.id)!;
@@ -77,6 +77,14 @@ export function allocatePorts(scene: Scene, choices: ReadonlyMap<string, SideCho
         const first = group[0]!; const id = first.source ? first.edge.source : first.edge.target;
         const positions = packSide(scene, sideLength(scene.byId.get(id)!, first.side), group.map((entry) => entry.footprint));
         if (!positions) return { ok: false, edgeId: first.edge.id, reason: `Insufficient terminal capacity on ${id}:${first.side} for ${group.length} incident endpoints`, proven: group.every((entry) => (entry.source ? entry.edge.sourceSide : entry.edge.targetSide) === entry.side) };
+        if (slotVariant) {
+            const length = sideLength(scene.byId.get(id)!, first.side);
+            const lower = scene.policy.cornerClearance + group[0]!.footprint / 2 - positions[0]!;
+            const upper = length - scene.policy.cornerClearance - group.at(-1)!.footprint / 2 - positions.at(-1)!;
+            const sign = slotVariant <= 2 ? (first.edge.declarationOrder % 2 ? 1 : -1) * (slotVariant === 2 ? -1 : 1) : [...key].reduce((sum, c) => sum + c.charCodeAt(0), 0) % 2 ? 1 : -1;
+            const shift = Math.max(lower, Math.min(upper, sign * scene.config.edgeSpacing));
+            for (let i = 0; i < positions.length; i++) positions[i]! += shift;
+        }
         const endpoints = group.map((entry, i) => endpoint(scene, entry.edge, entry.source, entry.side, positions[i]!));
         pending.set(key, endpoints);
         for (const terminal of endpoints) { const pair = assigned.get(terminal.edgeId) ?? []; pair[terminal.source ? 0 : 1] = terminal; assigned.set(terminal.edgeId, pair); }

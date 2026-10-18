@@ -14,6 +14,7 @@ export async function routeTerminals(scene: Scene, edge: AstEdge, source: Endpoi
     if ((near(source.point.x, target.point.x) || near(source.point.y, target.point.y)) && !validatePaths(scene, [...reservations.paths(), direct], false).length) return direct;
     const start = escape(scene, source); const end = escape(scene, target);
     for (const expansion of [1, 2, 4]) {
+        await work.checkpoint(scene.nodes.length + reservations.paths().reduce((count, path) => count + path.points.length, 0));
         const graph = buildVisibility(scene, edge, [start, end], expansion, reservations);
         work.stats.graphExpansions++;
         const middle = await search(graph, start, end, work, direction[source.side], direction[target.side]);
