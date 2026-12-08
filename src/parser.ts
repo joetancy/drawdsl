@@ -118,18 +118,26 @@ function layerOptions(raw: string | undefined, colors: Map<string, string>, line
     return result;
 }
 
-function parseEdgeChain(line: string): Array<{ id: string; side?: NodeSide; operator?: EdgeOperator }> | undefined {
+type ChainEndpoint = { id: string; side?: NodeSide; operator?: EdgeOperator };
+
+/** A trailing [options] block applies to every edge in the chain; chain labels stay unsupported. */
+function parseEdgeChain(line: string): { endpoints: ChainEndpoint[]; options?: string } | undefined {
+    const trailing = line.match(/\s+\[([^\]]*)\]\s*$/);
+    if (trailing) line = line.slice(0, trailing.index);
     const operators = [...line.matchAll(CHAIN_OPERATOR_RE)];
     if (operators.length < 2) return undefined;
     const parts = line.split(CHAIN_OPERATOR_RE).filter((_, index) => index % 2 === 0);
     if (parts.length !== operators.length + 1) return undefined;
     const endpoints = parts.map((part) => part.trim().match(ENDPOINT_RE));
     if (endpoints.some((match) => !match)) return undefined;
-    return endpoints.map((match, index) => ({
-        id: match![2]!,
-        side: nodeSide(match![1]),
-        operator: index ? operators[index - 1]![1] as EdgeOperator : undefined,
-    }));
+    return {
+        endpoints: endpoints.map((match, index) => ({
+            id: match![2]!,
+            side: nodeSide(match![1]),
+            operator: index ? operators[index - 1]![1] as EdgeOperator : undefined,
+        })),
+        ...(trailing ? { options: trailing[1] } : {}),
+    };
 }
 
 function parseSymbol(raw: string, lineNumber: number): { ref: SymbolRef; definition: ReturnType<typeof resolveSymbol>["definition"] } {
@@ -270,9 +278,11 @@ export function parseDsl(source: string, defaults: { edgeSpacing?: number } = {}
             continue;
         }
         if (chain) {
-            for (let position = 1; position < chain.length; position += 1) {
-                const source = chain[position - 1]!;
-                const target = chain[position]!;
+            const options = edgeOptions(chain.options, colors, lineNumber);
+            if (activeLayer && options.layerId !== undefined && options.layerId !== activeLayer.id) throw new DslError(`Line ${lineNumber}: edge layer ${options.layerId} conflicts with containing layer ${activeLayer.id}`, lineNumber);
+            for (let position = 1; position < chain.endpoints.length; position += 1) {
+                const source = chain.endpoints[position - 1]!;
+                const target = chain.endpoints[position]!;
                 edges.push({
                     id: `edge:${edges.length + 1}:${source.id}:${target.id}`,
                     source: source.id,
@@ -280,7 +290,8 @@ export function parseDsl(source: string, defaults: { edgeSpacing?: number } = {}
                     sourceSide: source.side,
                     targetSide: target.side,
                     operator: target.operator!,
-                    layerId: activeLayer?.id ?? CONNECTIONS_LAYER_ID,
+                    ...options,
+                    layerId: options.layerId ?? activeLayer?.id ?? CONNECTIONS_LAYER_ID,
                     declarationOrder: order++,
                     line: lineNumber,
                 });

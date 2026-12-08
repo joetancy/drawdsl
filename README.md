@@ -52,7 +52,7 @@ Linear relationships can be written as a chain; each segment remains a distinct 
 internet --> gateway --> handler --> data
 ```
 
-Declare the nodes as usual. Chain labels are not supported; use a separate binary edge when it needs a label.
+Declare the nodes as usual. Chain labels are not supported; use a separate binary edge when it needs a label. A trailing `[color=..., width=..., layer=...]` applies to every edge in the chain, e.g. `a --> b --> c [color=#15803D]`.
 
 ```text
 direction right

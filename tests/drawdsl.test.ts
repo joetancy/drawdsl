@@ -767,3 +767,11 @@ test("core:text accepts size, rounding and alignment options", async () => {
     assert.throws(() => parseDsl('core:text "x" [rounded=yes]'), /rounded must be true or false/);
     assert.throws(() => parseDsl('core:text "x" [background=red]'), /only supports width, height, rounded, align and valign/);
 });
+
+test("chained edges accept trailing options that apply to every edge", () => {
+    const ast = parseDsl("color green = #15803D\naws:nlb a\naws:alb b\naws:vpce c\naws:apigw d\na --> b --> c --> B:d [color=green, width=3]");
+    assert.equal(ast.edges.length, 3);
+    for (const edge of ast.edges) { assert.equal(edge.color, "#15803D"); assert.equal(edge.width, 3); }
+    assert.equal(ast.edges[2]?.targetSide, "bottom");
+    assert.throws(() => parseDsl("aws:nlb a\naws:alb b\naws:vpce c\na --> b --> c [color=green]"), /unknown edge color: green/);
+});
