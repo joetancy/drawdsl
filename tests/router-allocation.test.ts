@@ -27,7 +27,7 @@ for (const name of ["repeated", "mixed-fan", "width-2-capacity", "width-4-capaci
 
 function passage(count: number) {
     const definition = parseDsl("core:box a").nodes[0]!.definition;
-    const node = (id: string, x: number, y: number, width = 80, height = 80): FlatLayoutNode => ({ id, x, y, width, height, definition, symbol: { namespace: "core", name: "box" }, label: id, declarationOrder: 0 });
+    const node = (id: string, x: number, y: number, width = 80, height = 80): FlatLayoutNode => ({ id, x, y, width, height, definition, symbol: { namespace: "core", name: "box" }, label: "", declarationOrder: 0 });
     const nodes = [node("a", -200, 0), node("b", 600, 0), node("upper", 0, -80, 400), node("lower", 0, 80, 400)];
     const edges: AstEdge[] = Array.from({ length: count }, (_, i) => ({ id: `e${i}`, source: "a", target: "b", sourceSide: "right", targetSide: "left", operator: "---", width: 2, declarationOrder: i }));
     return { nodes, edges, config: { ...DEFAULT_LAYOUT_CONFIG, edgeSpacing: 10 } };

@@ -11,3 +11,6 @@ export function containerStrokeWidth(node: FlatLayoutNode): number {
     }
     return stroke === "none" ? 0 : width;
 }
+
+/** Conservative size of the 12px label drawn below icons (no wrapping). */
+export const DEFAULT_LABEL_METRICS = { charWidth: 6.5, lineHeight: 16, gap: 4, padding: 8 } as const;
