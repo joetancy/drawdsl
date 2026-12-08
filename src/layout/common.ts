@@ -8,8 +8,8 @@ export function dimensions(node: AstNode): { width: number; height: number } {
         const lines = node.label.split("\n");
         const longest = Math.max(...lines.map((line) => line.length), 1);
         return {
-            width: Math.min(DRAWING_DEFAULTS.textBox.maxWidth, Math.max(DRAWING_DEFAULTS.textBox.minWidth, longest * 7 + DRAWING_DEFAULTS.textBox.horizontalPadding)),
-            height: lines.length * DRAWING_DEFAULTS.textBox.lineHeight + DRAWING_DEFAULTS.textBox.verticalPadding,
+            width: node.textWidth ?? Math.min(DRAWING_DEFAULTS.textBox.maxWidth, Math.max(DRAWING_DEFAULTS.textBox.minWidth, longest * 7 + DRAWING_DEFAULTS.textBox.horizontalPadding)),
+            height: node.textHeight ?? lines.length * DRAWING_DEFAULTS.textBox.lineHeight + DRAWING_DEFAULTS.textBox.verticalPadding,
         };
     }
     if (node.customSize) {

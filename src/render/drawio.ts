@@ -33,7 +33,7 @@ function nodeStyle(node: FlatLayoutNode): string {
     }
     if (drawio.style) return drawio.style;
     if (node.definition.role === "annotation") {
-        return styleString([`shape=${drawio.shape}`, ...(drawio.styles ?? []), ...(drawio.fill ? [`fillColor=${drawio.fill}`] : []), ...(drawio.stroke ? [`strokeColor=${drawio.stroke}`] : [])]);
+        return styleString([`shape=${drawio.shape}`, ...(drawio.styles ?? []).map((token) => node.rounded && token === "rounded=0" ? "rounded=1" : node.textAlign && token.startsWith("align=") ? `align=${node.textAlign}` : node.textVerticalAlign && token.startsWith("verticalAlign=") ? `verticalAlign=${node.textVerticalAlign}` : token), ...(drawio.fill ? [`fillColor=${drawio.fill}`] : []), ...(drawio.stroke ? [`strokeColor=${drawio.stroke}`] : [])]);
     }
     return styleString(["sketch=0", "outlineConnect=0", "fontColor=#232F3E", "gradientColor=none", `fillColor=${drawio.fill ?? "#527FFF"}`, `strokeColor=${drawio.stroke ?? "#ffffff"}`, "dashed=0", "verticalLabelPosition=bottom", "verticalAlign=top", "align=center", "html=1", "fontSize=12", "fontStyle=0", "aspect=fixed", "pointerEvents=1", `shape=${drawio.shape}`, ...(drawio.resIcon ? [`resIcon=${drawio.resIcon}`] : []), ...(drawio.styles ?? [])]);
 }

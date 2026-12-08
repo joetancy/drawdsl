@@ -184,7 +184,7 @@ npm run generate -- examples/flows.drawdsl flows.drawio
 | `core:layout` | Invisible structural container for placement |
 | `core:spacer` | Anonymous invisible, icon-sized layout gap |
 
-`core:text` may omit its ID when it is only an annotation: `core:text "Deployment notes"`. DrawDSL assigns it an internal ID automatically. Supply an ID when the text node needs to be referenced by an edge.
+`core:text` accepts `[width=N, height=N, rounded=true, align=left|center|right, valign=top|middle|bottom]` for a fixed size, rounded corners and text alignment (defaults: left, middle), e.g. `core:text "Cloud Landing Zone" [width=240, height=80, rounded=true, align=center]`. It may omit its ID when it is only an annotation: `core:text "Deployment notes"`. DrawDSL assigns it an internal ID automatically. Supply an ID when the text node needs to be referenced by an edge.
 
 AWS aliases are namespace-local. For example, `aws:apigw`, `aws:igw`, `aws:kinesis`, `aws:nat`, `aws:nlb`, `aws:tgw`, `aws:tgwa`, and `aws:vpce` resolve to their canonical symbols.
 

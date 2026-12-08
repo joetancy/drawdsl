@@ -725,3 +725,45 @@ test("labels display literally and style URLs cannot inject keys", async () => {
     assert.match(xml, /&amp;lt;i&amp;gt;edge&amp;lt;\/i&amp;gt; &amp;amp; more/);
     assert.doesNotMatch(xml, /value="[^"]*<b>/);
 });
+
+test("core:custom renders the stencil scaled to an 80-unit longest edge", async () => {
+    const ast = parseDsl('core:custom adfs "ADFS" [shape=mxgraph.mscae.enterprise.ad_fs, width=40, height=50, fill=#112233]');
+    const layout = await layoutDocument(ast);
+    assert.equal(layout.nodes[0]?.width, 64);
+    assert.equal(layout.nodes[0]?.height, 80);
+    const xml = renderDrawio(layout.nodes, layout.edges);
+    assert.match(xml, /shape=mxgraph\.mscae\.enterprise\.ad_fs/);
+    assert.match(xml, /fillColor=#112233/);
+    assert.match(xml, /strokeColor=none/);
+    assert.match(xml, /value="ADFS"/);
+    const square = await layoutDocument(parseDsl('core:custom x "X" [shape=a.b]'));
+    assert.deepEqual([square.nodes[0]?.width, square.nodes[0]?.height], [80, 80]);
+});
+
+test("core:custom validates its options", () => {
+    assert.throws(() => parseDsl("core:custom x"), /requires \[shape=/);
+    assert.throws(() => parseDsl("core:custom x [shape=a;b]"), /invalid core:custom shape/);
+    assert.throws(() => parseDsl("core:custom x [shape=a.b, width=40]"), /width and height must be given together/);
+    assert.throws(() => parseDsl("core:custom x [shape=a.b, width=0, height=5]"), /width must be a positive number/);
+    assert.throws(() => parseDsl("core:custom x [shape=a.b, shape=c.d]"), /duplicate core:custom shape/);
+    assert.throws(() => parseDsl("core:custom x [shape=a.b, color=red]"), /only supports shape, fill, width and height/);
+});
+
+test("core:text accepts size, rounding and alignment options", async () => {
+    const ast = parseDsl('core:text "Cloud Landing Zone" [width=240, height=80, rounded=true, align=center, valign=top]');
+    const layout = await layoutDocument(ast);
+    assert.equal(layout.nodes[0]?.width, 240);
+    assert.equal(layout.nodes[0]?.height, 80);
+    const xml = renderDrawio(layout.nodes, layout.edges);
+    assert.match(xml, /rounded=1/);
+    assert.match(xml, /;align=center;/);
+    assert.match(xml, /verticalAlign=top/);
+    const plain = renderDrawio((await layoutDocument(parseDsl('core:text "Plain"'))).nodes, []);
+    assert.match(plain, /rounded=0/);
+    assert.match(plain, /;align=left;/);
+    assert.throws(() => parseDsl('core:text "x" [align=middle]'), /align must be left, center, or right/);
+    assert.throws(() => parseDsl('core:text "x" [valign=center]'), /valign must be top, middle, or bottom/);
+    assert.throws(() => parseDsl('core:text "x" [height=-1]'), /height must be a positive number/);
+    assert.throws(() => parseDsl('core:text "x" [rounded=yes]'), /rounded must be true or false/);
+    assert.throws(() => parseDsl('core:text "x" [background=red]'), /only supports width, height, rounded, align and valign/);
+});

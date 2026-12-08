@@ -306,6 +306,10 @@ export function parseDsl(source: string, defaults: { edgeSpacing?: number } = {}
         let rounded: boolean | undefined;
         let sizeMultiplier: number | undefined;
         let customShape: string | undefined;
+        let textHeight: number | undefined;
+        let textWidth: number | undefined;
+        let textAlign: "left" | "center" | "right" | undefined;
+        let textVerticalAlign: "top" | "middle" | "bottom" | undefined;
         const customDims: { width?: number; height?: number } = {};
         const rawGroupOptions = declarationMatch[6];
         const isImage = symbol.ref.namespace === "core" && symbol.ref.name === "image";
@@ -341,6 +345,29 @@ export function parseDsl(source: string, defaults: { edgeSpacing?: number } = {}
             }
             if (!customShape) throw new DslError(`Line ${lineNumber}: core:custom requires [shape=...]`, lineNumber);
             if ((customDims.width === undefined) !== (customDims.height === undefined)) throw new DslError(`Line ${lineNumber}: core:custom width and height must be given together`, lineNumber);
+        } else if (symbol.ref.namespace === "core" && symbol.ref.name === "text" && rawGroupOptions !== undefined) {
+            const seen = new Set<string>();
+            for (const rawOption of rawGroupOptions.split(",")) {
+                const option = rawOption.trim().match(/^(width|height|rounded|align|valign)\s*=\s*(\S+)$/);
+                if (!option) throw new DslError(`Line ${lineNumber}: core:text only supports width, height, rounded, align and valign`, lineNumber);
+                const [, key, value] = option as [string, string, string];
+                if (seen.has(key)) throw new DslError(`Line ${lineNumber}: duplicate core:text ${key}`, lineNumber);
+                seen.add(key);
+                if (key === "width" || key === "height") {
+                    const size = Number(value);
+                    if (!Number.isFinite(size) || size <= 0) throw new DslError(`Line ${lineNumber}: core:text ${key} must be a positive number`, lineNumber);
+                    if (key === "width") textWidth = size; else textHeight = size;
+                } else if (key === "align") {
+                    if (value !== "left" && value !== "center" && value !== "right") throw new DslError(`Line ${lineNumber}: core:text align must be left, center, or right`, lineNumber);
+                    textAlign = value;
+                } else if (key === "valign") {
+                    if (value !== "top" && value !== "middle" && value !== "bottom") throw new DslError(`Line ${lineNumber}: core:text valign must be top, middle, or bottom`, lineNumber);
+                    textVerticalAlign = value;
+                } else {
+                    if (value !== "true" && value !== "false") throw new DslError(`Line ${lineNumber}: core:text rounded must be true or false`, lineNumber);
+                    rounded = value === "true";
+                }
+            }
         } else if (rawGroupOptions !== undefined) {
             if (symbol.ref.namespace !== "core" || symbol.ref.name !== "group") throw new DslError(`Line ${lineNumber}: group options are only supported on core:group`, lineNumber);
             const seen = new Set<string>();
@@ -399,6 +426,10 @@ export function parseDsl(source: string, defaults: { edgeSpacing?: number } = {}
             ...(displayLabel !== undefined ? { displayLabel } : {}),
             ...(sizeMultiplier !== undefined ? { sizeMultiplier } : {}),
             ...(customShape ? { customShape } : {}),
+            ...(textHeight !== undefined ? { textHeight } : {}),
+            ...(textWidth !== undefined ? { textWidth } : {}),
+            ...(textAlign ? { textAlign } : {}),
+            ...(textVerticalAlign ? { textVerticalAlign } : {}),
             ...(customDims.width !== undefined && customDims.height !== undefined ? { customSize: { width: customDims.width, height: customDims.height } } : {}),
             ...(backgroundColor ? { backgroundColor } : {}),
             ...(borderStyle ? { borderStyle } : {}),

@@ -69,6 +69,11 @@ export type AstNode = {
     displayLabel?: string;
     sizeMultiplier?: number;
     customShape?: string;
+    /** core:text overrides. */
+    textHeight?: number;
+    textWidth?: number;
+    textAlign?: "left" | "center" | "right";
+    textVerticalAlign?: "top" | "middle" | "bottom";
     /** Natural stencil size; only its aspect ratio is used. */
     customSize?: { width: number; height: number };
     backgroundColor?: string;
@@ -115,6 +120,8 @@ export type FlatLayoutNode = {
     displayLabel?: string;
     sizeMultiplier?: number;
     customShape?: string;
+    textAlign?: "left" | "center" | "right";
+    textVerticalAlign?: "top" | "middle" | "bottom";
     backgroundColor?: string;
     borderStyle?: "solid" | "dashed" | "dotted";
     rounded?: boolean;
