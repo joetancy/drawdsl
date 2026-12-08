@@ -18,7 +18,8 @@ import { makeDsl } from "../scripts/bench-fixtures.js";
 async function trap() {
     const data = JSON.parse(await readFile(new URL("fixtures/routing/joint-repair-stress.json", import.meta.url), "utf8"));
     const definition = parseDsl("core:box a").nodes[0]!.definition;
-    return createScene(data.nodes.map((node: object) => ({ ...node, definition })), data.edges, { ...DEFAULT_LAYOUT_CONFIG, edgeSpacing: 10 });
+    // Distant-port alignment would pre-solve this greedy trap, so keep it off to exercise repair.
+    return createScene(data.nodes.map((node: object) => ({ ...node, definition })), data.edges, { ...DEFAULT_LAYOUT_CONFIG, edgeSpacing: 10 }, { ...ROUTING_POLICY, alignDistantFacing: false });
 }
 
 test("joint repair changes an accepted early route and keeps every automatic endpoint horizontal", async () => {

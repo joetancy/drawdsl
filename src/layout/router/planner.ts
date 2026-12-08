@@ -7,6 +7,7 @@ import type { Outcome, Scene } from "./types.js";
 import { hitsRect, inflate, segments } from "./geometry.js";
 import { edgeMetrics } from "../../render/edge-metrics.js";
 import { validatePaths } from "./validate.js";
+import { straighten } from "./straighten.js";
 
 export function initialChoices(scene: Scene, allowOverflow = false): Map<string, SideChoice> {
     const choices = new Map<string, SideChoice>(scene.edges.map((edge) => {
@@ -256,6 +257,12 @@ export async function planScene(scene: Scene, work: Work): Promise<Outcome> {
         if (!(error instanceof WorkStopped)) throw error;
         if (error.kind === "cancelled" || !best) return { kind: error.kind, reason: error.message, edgeId: error.edgeId, stats: work.stats };
         work.stats.refinementStopped = error.message;
+    }
+    if (best && bestCandidate) {
+        try { best = { ...best, paths: await straighten(scene, best.paths, bestCandidate.choices, bestCandidate.reverse, bestCandidate.slotVariant, work) }; } catch (error) {
+            if (!(error instanceof WorkStopped)) throw error;
+            return { kind: error.kind, reason: error.message, edgeId: error.edgeId, stats: work.stats };
+        }
     }
     if (best) {
         work.stats.verticalFallbacks = best.paths.flatMap((path) => {

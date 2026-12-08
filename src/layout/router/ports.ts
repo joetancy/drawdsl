@@ -161,7 +161,15 @@ export function allocatePorts(scene: Scene, choices: ReadonlyMap<string, SideCho
         const a = scene.byId.get(edge.source)!; const b = scene.byId.get(edge.target)!;
         const axis = vertical(source.side) ? "x" : "y";
         const gap = vertical(source.side) ? source.side === "bottom" ? b.y - a.y - a.height : a.y - b.y - b.height : source.side === "right" ? b.x - a.x - a.width : a.x - b.x - b.width;
-        if (gap < 0 || gap > 2 * scene.policy.terminalRun + scene.policy.epsilon) continue;
+        if (gap < 0) continue;
+        // Beyond a short gap, align only when nothing sits between the two nodes, so the edge can run straight instead of jogging.
+        if (gap > 2 * scene.policy.terminalRun + scene.policy.epsilon) {
+            if (!scene.policy.alignDistantFacing) continue;
+            const [x1, x2] = [Math.min(source.point.x, target.point.x), Math.max(source.point.x, target.point.x)];
+            const [y1, y2] = [Math.min(source.point.y, target.point.y), Math.max(source.point.y, target.point.y)];
+            const between = { x: x1, y: y1, width: x2 - x1, height: y2 - y1 };
+            if (scene.queryObstacles(edge, inflate(between, scene.policy.obstacleClearance + (edge.width ?? 1) / 2)).some((node) => node.id !== edge.source && node.id !== edge.target)) continue;
+        }
         const sourceKey = `${source.nodeId}\u0000${source.side}`; const targetKey = `${target.nodeId}\u0000${target.side}`;
         const delta = source.point[axis] - target.point[axis];
         if (Math.abs(delta) <= scene.policy.epsilon || shiftGroup(targetKey, delta) || shiftGroup(sourceKey, -delta)) { anchored.add(sourceKey); anchored.add(targetKey); } else {
