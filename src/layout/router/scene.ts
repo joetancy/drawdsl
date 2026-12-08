@@ -3,17 +3,17 @@ import { isContainer, isRenderable } from "../../model.js";
 import { DEFAULT_LABEL_METRICS } from "../../render/node-metrics.js";
 import type { LayoutConfig } from "../../config.js";
 import { SpatialIndex } from "./geometry.js";
-import { ROUTING_POLICY, type Policy, type Scene } from "./types.js";
+import { ROUTING_POLICY, type Policy, type Rect, type Scene } from "./types.js";
 
-/** Icons draw their label below the box; other nodes' routes must avoid that strip too. */
-function withLabel(node: FlatLayoutNode): FlatLayoutNode {
-    if (isContainer(node) || node.definition.role !== "resource") return node;
+/** Icons draw their label below the box; this is the strip under it that other edges must avoid. */
+function labelStrip(node: FlatLayoutNode): (Rect & { id: string }) | undefined {
+    if (isContainer(node) || node.definition.role !== "resource" || !isRenderable(node)) return undefined;
     const text = node.symbol.namespace === "core" && node.symbol.name === "image" ? node.displayLabel ?? "" : node.label;
-    if (!text) return node;
+    if (!text) return undefined;
     const lines = text.split("\n");
     const { charWidth, lineHeight, gap, padding } = DEFAULT_LABEL_METRICS;
     const width = Math.max(node.width, Math.max(...lines.map((line) => line.length)) * charWidth + padding);
-    return { ...node, x: node.x + node.width / 2 - width / 2, width, height: node.height + gap + lines.length * lineHeight };
+    return { id: node.id, x: node.x + node.width / 2 - width / 2, y: node.y + node.height, width, height: gap + lines.length * lineHeight };
 }
 
 export function createScene(inputNodes: readonly FlatLayoutNode[], inputEdges: readonly AstEdge[], config: LayoutConfig, policy: Readonly<Policy> = ROUTING_POLICY): Scene {
@@ -33,6 +33,9 @@ export function createScene(inputNodes: readonly FlatLayoutNode[], inputEdges: r
     const indexes = new Map<string, SpatialIndex<Scene["nodes"][number]>>();
     const edgeViews = new Map<string, readonly Scene["nodes"][number][]>();
     const edgeIndexes = new Map<string, SpatialIndex<Scene["nodes"][number]>>();
+    const strips = new SpatialIndex<Rect & { id: string }>();
+    for (const strip of nodes.flatMap((node) => labelStrip(node) ?? [])) strips.add(strip, strip);
+    const obstacleIds = new Map<string, ReadonlySet<string>>();
     const x = Math.min(0, ...nodes.map((node) => node.x));
     const y = Math.min(0, ...nodes.map((node) => node.y));
     return {
@@ -43,7 +46,7 @@ export function createScene(inputNodes: readonly FlatLayoutNode[], inputEdges: r
             let index = edgeIndexes.get(edge.id);
             if (!index) {
                 const view = this.obstacles(edge);
-                const key = view.map((node) => `${node.id}:${node.width}:${node.height}`).join("\u0000");
+                const key = view.map((node) => node.id).join("\u0000");
                 index = indexes.get(key);
                 if (!index) {
                     index = new SpatialIndex();
@@ -53,6 +56,11 @@ export function createScene(inputNodes: readonly FlatLayoutNode[], inputEdges: r
                 edgeIndexes.set(edge.id, index);
             }
             return index.query(rect);
+        },
+        queryLabels(edge, rect) {
+            let ids = obstacleIds.get(edge.id);
+            if (!ids) { ids = new Set(this.obstacles(edge).map((node) => node.id)); obstacleIds.set(edge.id, ids); }
+            return strips.query(rect).filter((strip) => strip.id !== edge.source && strip.id !== edge.target && ids!.has(strip.id));
         },
         obstacles(edge) {
             const cached = edgeViews.get(edge.id);
@@ -68,7 +76,7 @@ export function createScene(inputNodes: readonly FlatLayoutNode[], inputEdges: r
                     if (isContainer(node)) return blocking.has(node.id);
                     for (let parent = node.parentId; parent; parent = byId.get(parent)?.parentId) if (blocking.has(parent)) return false;
                     return true;
-                }).map((node) => node.id === edge.source || node.id === edge.target ? node : Object.freeze(withLabel(node))));
+                }));
                 obstacleViews.set(key, result);
             }
             edgeViews.set(edge.id, result);

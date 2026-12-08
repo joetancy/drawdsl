@@ -84,6 +84,10 @@ function validate(scene: Scene, input: readonly CompletePath[], complete = true,
                 if (!terminalAccess && hitsRect(parts[i]!, inflated)) add("obstacle", `Route crosses inflated obstacle ${obstacle.id}`, edge.id);
             }
         }
+        for (const strip of scene.queryLabels(edge, scene.bounds)) {
+            const inflated = inflate(strip, scene.policy.obstacleClearance + width / 2);
+            for (const part of parts) if (hitsRect(part, inflated)) add("obstacle", `Route crosses the label of ${strip.id}`, edge.id);
+        }
         for (const node of scene.nodes.filter((node) => isContainer(node) && isRenderable(node))) {
             const borderWidth = containerStrokeWidth(node);
             if (!borderWidth) continue;

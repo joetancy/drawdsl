@@ -55,6 +55,8 @@ export type Scene = {
     bounds: Rect;
     obstacleViews: Map<string, readonly SceneNode[]>;
     obstacles(edge: AstEdge): readonly SceneNode[];
+    /** Label strips under non-endpoint resource nodes that this edge must also avoid. */
+    queryLabels(edge: AstEdge, rect: Rect): readonly (Rect & { id: string })[];
     queryObstacles(edge: AstEdge, rect: Rect): readonly SceneNode[];
     reservations: { paths: Map<string, CompletePath>; endpoints: Map<string, Endpoint[]> };
 };

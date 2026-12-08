@@ -32,6 +32,8 @@ export function buildVisibility(scene: Scene, edge: AstEdge, terminals: readonly
         }
         if (outerExpansion > 1) { xs.add(node.x + node.width / 2); ys.add(node.y + node.height / 2); }
     }
+    // Only the strip's lower edge adds a track; its sides would multiply the grid.
+    for (const strip of scene.queryLabels(edge, region)) ys.add(strip.y + strip.height + padding);
     for (const node of scene.nodes.filter((n) => isContainer(n) && isRenderable(n) && relevant(n))) {
         const clearance = scene.policy.borderClearance + width / 2 + containerStrokeWidth(node) / 2;
         for (const delta of [-clearance, clearance]) {
@@ -68,6 +70,7 @@ export function buildVisibility(scene: Scene, edge: AstEdge, terminals: readonly
     const calculateClear = (segment: Segment, accessNode?: string): boolean => {
         if (!reservations.clear(segment, edge.id)) return false;
         for (const obstacle of scene.queryObstacles(edge, inflate(segmentBounds(segment), padding))) if (obstacle.id !== accessNode && hitsRect(segment, inflatedObstacles.get(obstacle.id)!)) return false;
+        for (const strip of scene.queryLabels(edge, inflate(segmentBounds(segment), padding))) if (hitsRect(segment, inflate(strip, padding))) return false;
         for (const border of borderIndex.query(inflate(segmentBounds(segment), scene.policy.borderClearance + width / 2 + maxBorderWidth / 2))) {
             if (segment.horizontal !== border.horizontal) continue;
             const axis = segment.horizontal ? "x" : "y"; const cross = segment.horizontal ? "y" : "x";
