@@ -196,10 +196,10 @@ core:image architecture_icon "https://example.com/icon.png" "Architecture icon"
 core:image large_reference "https://example.com/large.png" "Large reference" [sizeMultiplier=2]
 ```
 
-Use `core:custom` for any draw.io stencil that has no dedicated symbol. `shape` is required and takes the stencil name; `fill` is optional (a hex colour or declared `color`, default `#00188D`). The node is icon-sized like AWS icons, has no stroke, and its label sits below it. Unknown options, a missing `shape`, or characters outside letters, digits, `.`, `_` and `-` in the shape name are rejected with a source line.
+Use `core:custom` for any draw.io stencil that has no dedicated symbol. `shape` is required and takes the stencil name; `fill` is optional (a hex colour or declared `color`, default `#00188D`). Give the stencil's natural `width` and `height` together (draw.io's Edit Geometry panel shows them) and the longest edge is scaled to the 80-unit icon size with the aspect ratio kept; without them the node is a square icon box, which stretches non-square stencils. The node has no stroke, has no stroke, and its label sits below it. Unknown options, a missing `shape`, a lone `width` or `height`, or characters outside letters, digits, `.`, `_` and `-` in the shape name are rejected with a source line.
 
 ```text
-core:custom adfs "ADFS" [shape=mxgraph.mscae.enterprise.ad_fs]
+core:custom adfs "ADFS" [shape=mxgraph.mscae.enterprise.ad_fs, width=40, height=50]
 core:custom gateway "Gateway" [shape=mxgraph.mscae.enterprise.ad_fs, fill=#0F766E]
 ```
 

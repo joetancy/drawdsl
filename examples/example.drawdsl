@@ -42,7 +42,7 @@ aws:cloud cloud "AWS Cloud" {
             aws:sns topic "Deployment notifications"
             aws:cloudwatch_2 monitoring "Monitoring"
             core:text ops_note "Shared platform services"
-            core:custom adfs "ADFS" [shape=mxgraph.mscae.enterprise.ad_fs]
+            core:custom adfs "ADFS" [shape=mxgraph.mscae.enterprise.ad_fs, width=40, height=50]
         }
     }
 }

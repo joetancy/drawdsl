@@ -306,6 +306,7 @@ export function parseDsl(source: string, defaults: { edgeSpacing?: number } = {}
         let rounded: boolean | undefined;
         let sizeMultiplier: number | undefined;
         let customShape: string | undefined;
+        const customDims: { width?: number; height?: number } = {};
         const rawGroupOptions = declarationMatch[6];
         const isImage = symbol.ref.namespace === "core" && symbol.ref.name === "image";
         if (rawGroupOptions !== undefined && isImage) {
@@ -321,20 +322,25 @@ export function parseDsl(source: string, defaults: { edgeSpacing?: number } = {}
         } else if (symbol.ref.namespace === "core" && symbol.ref.name === "custom") {
             const seen = new Set<string>();
             for (const rawOption of rawGroupOptions === undefined ? [] : rawGroupOptions.split(",")) {
-                const option = rawOption.trim().match(/^(shape|fill)\s*=\s*(\S+)$/);
-                if (!option) throw new DslError(`Line ${lineNumber}: core:custom only supports shape and fill`, lineNumber);
+                const option = rawOption.trim().match(/^(shape|fill|width|height)\s*=\s*(\S+)$/);
+                if (!option) throw new DslError(`Line ${lineNumber}: core:custom only supports shape, fill, width and height`, lineNumber);
                 const [, key, value] = option as [string, string, string];
                 if (seen.has(key)) throw new DslError(`Line ${lineNumber}: duplicate core:custom ${key}`, lineNumber);
                 seen.add(key);
                 if (key === "shape") {
                     if (!/^[\w.-]+$/.test(value)) throw new DslError(`Line ${lineNumber}: invalid core:custom shape: ${value}`, lineNumber);
                     customShape = value;
+                } else if (key === "width" || key === "height") {
+                    const size = Number(value);
+                    if (!Number.isFinite(size) || size <= 0) throw new DslError(`Line ${lineNumber}: core:custom ${key} must be a positive number`, lineNumber);
+                    customDims[key] = size;
                 } else {
                     backgroundColor = colorValue(value, colors);
                     if (!backgroundColor) throw new DslError(`Line ${lineNumber}: invalid or unknown core:custom fill color: ${value}`, lineNumber);
                 }
             }
             if (!customShape) throw new DslError(`Line ${lineNumber}: core:custom requires [shape=...]`, lineNumber);
+            if ((customDims.width === undefined) !== (customDims.height === undefined)) throw new DslError(`Line ${lineNumber}: core:custom width and height must be given together`, lineNumber);
         } else if (rawGroupOptions !== undefined) {
             if (symbol.ref.namespace !== "core" || symbol.ref.name !== "group") throw new DslError(`Line ${lineNumber}: group options are only supported on core:group`, lineNumber);
             const seen = new Set<string>();
@@ -393,6 +399,7 @@ export function parseDsl(source: string, defaults: { edgeSpacing?: number } = {}
             ...(displayLabel !== undefined ? { displayLabel } : {}),
             ...(sizeMultiplier !== undefined ? { sizeMultiplier } : {}),
             ...(customShape ? { customShape } : {}),
+            ...(customDims.width !== undefined && customDims.height !== undefined ? { customSize: { width: customDims.width, height: customDims.height } } : {}),
             ...(backgroundColor ? { backgroundColor } : {}),
             ...(borderStyle ? { borderStyle } : {}),
             ...(rounded !== undefined ? { rounded } : {}),

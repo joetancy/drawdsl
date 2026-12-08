@@ -12,6 +12,10 @@ export function dimensions(node: AstNode): { width: number; height: number } {
             height: lines.length * DRAWING_DEFAULTS.textBox.lineHeight + DRAWING_DEFAULTS.textBox.verticalPadding,
         };
     }
+    if (node.customSize) {
+        const scale = DRAWING_DEFAULTS.iconSize / Math.max(node.customSize.width, node.customSize.height);
+        return { width: node.customSize.width * scale, height: node.customSize.height * scale };
+    }
     const sizeMultiplier = node.sizeMultiplier ?? 1;
     return { width: (node.definition.width ?? DRAWING_DEFAULTS.iconSize * (node.definition.widthScale ?? 1)) * sizeMultiplier, height: (node.definition.height ?? DRAWING_DEFAULTS.iconSize * (node.definition.heightScale ?? 1)) * sizeMultiplier };
 }

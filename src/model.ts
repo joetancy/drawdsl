@@ -69,6 +69,8 @@ export type AstNode = {
     displayLabel?: string;
     sizeMultiplier?: number;
     customShape?: string;
+    /** Natural stencil size; only its aspect ratio is used. */
+    customSize?: { width: number; height: number };
     backgroundColor?: string;
     borderStyle?: "solid" | "dashed" | "dotted";
     rounded?: boolean;
