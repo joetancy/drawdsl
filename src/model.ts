@@ -68,6 +68,7 @@ export type AstNode = {
     label: string;
     displayLabel?: string;
     sizeMultiplier?: number;
+    customShape?: string;
     backgroundColor?: string;
     borderStyle?: "solid" | "dashed" | "dotted";
     rounded?: boolean;
@@ -111,6 +112,7 @@ export type FlatLayoutNode = {
     label: string;
     displayLabel?: string;
     sizeMultiplier?: number;
+    customShape?: string;
     backgroundColor?: string;
     borderStyle?: "solid" | "dashed" | "dotted";
     rounded?: boolean;

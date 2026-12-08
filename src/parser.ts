@@ -305,6 +305,7 @@ export function parseDsl(source: string, defaults: { edgeSpacing?: number } = {}
         let borderStyle: "solid" | "dashed" | "dotted" | undefined;
         let rounded: boolean | undefined;
         let sizeMultiplier: number | undefined;
+        let customShape: string | undefined;
         const rawGroupOptions = declarationMatch[6];
         const isImage = symbol.ref.namespace === "core" && symbol.ref.name === "image";
         if (rawGroupOptions !== undefined && isImage) {
@@ -317,6 +318,23 @@ export function parseDsl(source: string, defaults: { edgeSpacing?: number } = {}
                 seen.add(option[1]!);
                 sizeMultiplier = layoutNumber("image size multiplier", option[2], lineNumber);
             }
+        } else if (symbol.ref.namespace === "core" && symbol.ref.name === "custom") {
+            const seen = new Set<string>();
+            for (const rawOption of rawGroupOptions === undefined ? [] : rawGroupOptions.split(",")) {
+                const option = rawOption.trim().match(/^(shape|fill)\s*=\s*(\S+)$/);
+                if (!option) throw new DslError(`Line ${lineNumber}: core:custom only supports shape and fill`, lineNumber);
+                const [, key, value] = option as [string, string, string];
+                if (seen.has(key)) throw new DslError(`Line ${lineNumber}: duplicate core:custom ${key}`, lineNumber);
+                seen.add(key);
+                if (key === "shape") {
+                    if (!/^[\w.-]+$/.test(value)) throw new DslError(`Line ${lineNumber}: invalid core:custom shape: ${value}`, lineNumber);
+                    customShape = value;
+                } else {
+                    backgroundColor = colorValue(value, colors);
+                    if (!backgroundColor) throw new DslError(`Line ${lineNumber}: invalid or unknown core:custom fill color: ${value}`, lineNumber);
+                }
+            }
+            if (!customShape) throw new DslError(`Line ${lineNumber}: core:custom requires [shape=...]`, lineNumber);
         } else if (rawGroupOptions !== undefined) {
             if (symbol.ref.namespace !== "core" || symbol.ref.name !== "group") throw new DslError(`Line ${lineNumber}: group options are only supported on core:group`, lineNumber);
             const seen = new Set<string>();
@@ -374,6 +392,7 @@ export function parseDsl(source: string, defaults: { edgeSpacing?: number } = {}
             label,
             ...(displayLabel !== undefined ? { displayLabel } : {}),
             ...(sizeMultiplier !== undefined ? { sizeMultiplier } : {}),
+            ...(customShape ? { customShape } : {}),
             ...(backgroundColor ? { backgroundColor } : {}),
             ...(borderStyle ? { borderStyle } : {}),
             ...(rounded !== undefined ? { rounded } : {}),

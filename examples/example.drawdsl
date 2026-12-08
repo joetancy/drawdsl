@@ -42,6 +42,7 @@ aws:cloud cloud "AWS Cloud" {
             aws:sns topic "Deployment notifications"
             aws:cloudwatch_2 monitoring "Monitoring"
             core:text ops_note "Shared platform services"
+            core:custom adfs "ADFS" [shape=mxgraph.mscae.enterprise.ad_fs]
         }
     }
 }
@@ -75,5 +76,6 @@ topic --> lambda2 [layer=operations] : notifications
 
 layer operations "Operations flow" [color=operations, visible=false] {
     monitoring --- api : observes
+    adfs --- api : authenticates
     ops_note -.- app_note : runbook
 }

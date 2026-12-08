@@ -18,6 +18,9 @@ function nodeStyle(node: FlatLayoutNode): string {
         if (node.label.includes(";")) throw new Error(`image URL must not contain ";": ${node.id}`);
         return styleString(["shape=image", "imageAspect=1", "aspect=fixed", "html=1", "verticalLabelPosition=bottom", "verticalAlign=top", "align=center", `image=${node.label}`, ...(drawio.styles ?? [])]);
     }
+    if (node.customShape) {
+        return styleString(["sketch=0", "aspect=fixed", "pointerEvents=1", "shadow=0", "dashed=0", "html=1", "strokeColor=none", "labelPosition=center", "verticalLabelPosition=bottom", "verticalAlign=top", "align=center", `fillColor=${node.backgroundColor ?? "#00188D"}`, `shape=${node.customShape}`]);
+    }
     if (node.definition.role === "container") {
         const fill = node.backgroundColor ?? drawio.fill;
         const coreGroup = node.symbol.namespace === "core" && node.symbol.name === "group";

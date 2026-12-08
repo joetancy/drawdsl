@@ -179,6 +179,7 @@ npm run generate -- examples/flows.drawdsl flows.drawio
 | `core:text` | Editable text annotation |
 | `core:image` | Image loaded from an HTTP(S) URL |
 | `core:box` | Generic editable resource box |
+| `core:custom` | Any draw.io stencil: `core:custom adfs "ADFS" [shape=mxgraph.mscae.enterprise.ad_fs, fill=#00188D]` (`shape` required, icon-sized like AWS icons) |
 | `core:group` | Provider-neutral container |
 | `core:layout` | Invisible structural container for placement |
 | `core:spacer` | Anonymous invisible, icon-sized layout gap |
@@ -193,6 +194,13 @@ Use `core:image` with a quoted absolute HTTP(S) URL. The image is embedded as an
 core:image architecture_reference "https://example.com/architecture.png"
 core:image architecture_icon "https://example.com/icon.png" "Architecture icon"
 core:image large_reference "https://example.com/large.png" "Large reference" [sizeMultiplier=2]
+```
+
+Use `core:custom` for any draw.io stencil that has no dedicated symbol. `shape` is required and takes the stencil name; `fill` is optional (a hex colour or declared `color`, default `#00188D`). The node is icon-sized like AWS icons, has no stroke, and its label sits below it. Unknown options, a missing `shape`, or characters outside letters, digits, `.`, `_` and `-` in the shape name are rejected with a source line.
+
+```text
+core:custom adfs "ADFS" [shape=mxgraph.mscae.enterprise.ad_fs]
+core:custom gateway "Gateway" [shape=mxgraph.mscae.enterprise.ad_fs, fill=#0F766E]
 ```
 
 Provider definitions live in [src/symbols/aws.ts](src/symbols/aws.ts) and [src/symbols/core.ts](src/symbols/core.ts). To add another icon family, implement a `SymbolProvider` and register it in [src/symbols/registry.ts](src/symbols/registry.ts). Parsing, layout, and rendering consume the shared symbol model, so provider-specific details stay isolated.

@@ -53,6 +53,10 @@ export const coreProvider: SymbolProvider = {
                 shape: "rectangle",
             },
         },
+        custom: {
+            role: "resource",
+            drawio: { shape: "rectangle" },
+        },
         box: {
             role: "resource",
             drawio: {
