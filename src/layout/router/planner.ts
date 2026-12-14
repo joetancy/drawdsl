@@ -10,7 +10,7 @@ import { edgeMetrics } from "../../render/edge-metrics.js";
 import { validatePaths } from "./validate.js";
 import { straighten } from "./straighten.js";
 
-export function initialChoices(scene: Scene, allowOverflow = false): Map<string, SideChoice> {
+export function initialChoices(scene: Scene): Map<string, SideChoice> {
     const choices = new Map<string, SideChoice>(scene.edges.map((edge) => {
         const a = scene.byId.get(edge.source)!; const b = scene.byId.get(edge.target)!;
         // B is "right of" A only when their horizontal ranges are disjoint; then A exits right and B is entered from the left.
@@ -134,7 +134,7 @@ export async function planScene(scene: Scene, work: Work): Promise<Outcome> {
     let beam = [initial]; let attempts = 0;
     let best: Extract<Outcome, { kind: "ok" }> | undefined;
     let bestCandidate: Candidate | undefined;
-        let last: Outcome = { kind: "search-exhausted", reason: "No complete result in bounded joint search", stats: work.stats };
+    let last: Outcome = { kind: "search-exhausted", reason: "No complete result in bounded joint search", stats: work.stats };
     const neighbors = (candidate: Candidate, failedId?: string, blockers: readonly string[] = []): Candidate[] => {
         const failed = scene.edgeById.get(failedId ?? "");
         const affected = [...scene.edges].sort((a, b) => Number(b.id === failedId) - Number(a.id === failedId) || Number(blockers.includes(b.id)) - Number(blockers.includes(a.id)) || Number(!!failed && [b.source, b.target].some((id) => id === failed.source || id === failed.target)) - Number(!!failed && [a.source, a.target].some((id) => id === failed.source || id === failed.target)) || a.declarationOrder - b.declarationOrder || a.id.localeCompare(b.id)).slice(0, 8);
@@ -240,7 +240,7 @@ export async function planScene(scene: Scene, work: Work): Promise<Outcome> {
         }
         if (capacity(initial).length) {
             // ponytail: greedy overflow avoids a whole-scene assignment search; bounded repair remains the fallback.
-            const overflow: Candidate = { ...initial, choices: initialChoices(scene, true) };
+            const overflow: Candidate = { ...initial, choices: initialChoices(scene) };
             await work.checkpoint(scene.edges.length + scene.nodes.length);
             if (!capacity(overflow).length) {
                 attempts++; work.stats.rerouteAttempts++; work.stats.repairRounds = 1;
@@ -274,7 +274,7 @@ export async function planScene(scene: Scene, work: Work): Promise<Outcome> {
             // Keep vertical candidates until the final repair round, after bounded horizontal exploration.
             beam = [...next, ...beam.filter((candidate) => !visited.has(key(candidate)))];
             if (round === scene.policy.maxRepairRounds - 2 && beam.length) {
-                const horizontal = beam.filter((candidate) => true).sort((a, b) => demand(a) - demand(b) || a.rank - b.rank || key(a).localeCompare(key(b))).slice(0, Math.max(1, scene.policy.maxCandidatesPerRound >> 1));
+                const horizontal = [...beam].sort((a, b) => demand(a) - demand(b) || a.rank - b.rank || key(a).localeCompare(key(b))).slice(0, Math.max(1, scene.policy.maxCandidatesPerRound >> 1));
                 const joint = await repairCapacity(horizontal.filter((candidate) => capacity(candidate).length));
                 const fallback = [...joint, ...beam].filter((candidate) => capacity(candidate).length === 0).sort((a, b) => deviation(a) - deviation(b) || pressure(a) - pressure(b) || a.rank - b.rank || key(a).localeCompare(key(b))).slice(0, scene.policy.maxCandidatesPerRound - horizontal.length);
                 beam = [...horizontal, ...fallback];

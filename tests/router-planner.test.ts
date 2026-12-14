@@ -7,7 +7,7 @@ import { positionDocument } from "../src/layout/placement.js";
 import { routeScene, routeSingleEdge } from "../src/layout/router/index.js";
 import { createScene } from "../src/layout/router/scene.js";
 import { initialChoices, planAllocated, planScene } from "../src/layout/router/planner.js";
-import { allocatePorts, portCapacityConflicts, vertical } from "../src/layout/router/ports.js";
+import { allocatePorts, portCapacityConflicts } from "../src/layout/router/ports.js";
 import { Work } from "../src/layout/router/search.js";
 import { emptyStats, ROUTING_POLICY } from "../src/layout/router/types.js";
 import { validatePaths } from "../src/layout/router/validate.js";
@@ -140,7 +140,7 @@ test("automatic overflow balances top/bottom while preserving explicitly pinned 
     const ast = parseDsl(["core:box hub", ...Array.from({ length: 11 }, (_, i) => `core:box n${i}`),
         "n0 <--> T:hub", "L:n1 <--> R:hub", ...Array.from({ length: 9 }, (_, i) => `n${i + 2} <--> hub`)].join("\n"));
     const scene = createScene(positionDocument(ast), ast.edges, ast.layout);
-    const choices = initialChoices(scene, true);
+    const choices = initialChoices(scene);
     assert.equal(choices.get(ast.edges[0]!.id)!.target, "top");
     assert.deepEqual(choices.get(ast.edges[1]!.id), { source: "left", target: "right" });
     const sides = ast.edges.map((edge) => choices.get(edge.id)!.target);
@@ -153,7 +153,7 @@ test("automatic overflow balances top/bottom while preserving explicitly pinned 
 test("automatic overflow counts both self-loop endpoints", () => {
     const ast = parseDsl(["core:box hub", ...Array(6).fill("hub <--> hub")].join("\n"));
     const scene = createScene(positionDocument(ast), ast.edges, ast.layout);
-    const choices = initialChoices(scene, true);
+    const choices = initialChoices(scene);
     const sides = [...choices.values()].flatMap((choice) => [choice.source, choice.target]);
     for (const side of ["left", "right", "top", "bottom"]) assert.equal(sides.filter((value) => value === side).length, 3);
     assert.deepEqual(portCapacityConflicts(scene, choices), []);
@@ -180,7 +180,7 @@ test("all-side capacity accepts exact fits and rejects only proven overflow", ()
     for (const count of [16, 17]) {
         const ast = parseDsl(["edge-spacing 16", "aws:client hub", "aws:client peer", ...Array(count).fill("hub --- peer")].join("\n"));
         const scene = createScene(positionDocument(ast), ast.edges, ast.layout);
-        const allocation = allocatePorts(scene, initialChoices(scene, true));
+        const allocation = allocatePorts(scene, initialChoices(scene));
         assert.equal(allocation.ok, count === 16);
         if (!allocation.ok) assert.equal(allocation.proven, true);
     }

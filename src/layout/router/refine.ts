@@ -5,7 +5,6 @@ import type { CompletePath, Scene } from "./types.js";
 export function solutionScore(scene: Scene, paths: readonly CompletePath[]): readonly number[] {
     let crossings = 0; let bends = 0; let length = 0;
     const parts = paths.flatMap((path) => {
-        const edge = scene.edgeById.get(path.edgeId)!;
         bends += Math.max(0, path.points.length - 2);
         for (let i = 1; i < path.points.length; i++) length += distance(path.points[i - 1]!, path.points[i]!);
         return segments(path.points, path.edgeId);
