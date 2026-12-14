@@ -51,14 +51,13 @@ for (const source of ["right", "left", "top", "bottom"] as const) for (const tar
     });
 }
 
-test("stacked nodes use horizontal U routes and preserve fractional negative placement", async () => {
+test("stacked nodes face each other vertically and preserve fractional negative placement", async () => {
     const nodes = [box("a", -100.25, -50.75), box("b", -100.25, 200.25)];
     const before = structuredClone(nodes); const scene = makeScene(nodes); const stats = emptyStats();
     const path = await routeSingle(scene, scene.edges[0]!, new Work(scene, stats));
     assert.ok(path);
-    assert.ok(["right", "left"].includes(path.sourceSide));
-    assert.ok(["right", "left"].includes(path.targetSide));
-    assert.equal(path.sourceSide, path.targetSide);
+    assert.equal(path.sourceSide, "bottom");
+    assert.equal(path.targetSide, "top");
     assert.deepEqual(validatePaths(scene, [path]), []);
     assert.deepEqual(nodes, before);
 });

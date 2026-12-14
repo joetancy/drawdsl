@@ -73,15 +73,15 @@ export async function routeTerminals(scene: Scene, edge: AstEdge, source: Endpoi
 }
 
 export async function routeSingle(scene: Scene, edge: AstEdge, work: Work): Promise<CompletePath | undefined> {
-    let best: CompletePath | undefined; let bestPenalty = Infinity; let bestScore = Infinity;
+    let best: CompletePath | undefined; let bestScore = Infinity;
     for (const sides of sideCandidates(scene, edge)) {
-        if (sides.penalty > bestPenalty) break;
         const terminals = singleEdgeTerminals(scene, edge, sides.source, sides.target);
         if (!terminals) continue;
         const path = await routeTerminals(scene, edge, ...terminals, work);
         if (!path) continue;
         const score = path.points.slice(1).reduce((sum, p, i) => sum + distance(path.points[i]!, p), 0) + path.points.length * 10;
-        if (score < bestScore) { best = path; bestScore = score; bestPenalty = sides.penalty; }
+        // shortcut: a straight path cannot be beaten; skip the remaining side pairs.
+        if (score < bestScore) { best = path; bestScore = score; if (path.points.length <= 2) break; }
     }
     return best;
 }

@@ -33,12 +33,17 @@ export function escape(scene: Scene, terminal: Endpoint): Point {
     return { x: terminal.point.x + vector.x * scene.policy.terminalRun, y: terminal.point.y + vector.y * scene.policy.terminalRun };
 }
 
-export function sideCandidates(scene: Scene, edge: AstEdge): { source: NodeSide; target: NodeSide; penalty: number }[] {
+export function sideCandidates(scene: Scene, edge: AstEdge): { source: NodeSide; target: NodeSide }[] {
     const source = scene.byId.get(edge.source)!; const target = scene.byId.get(edge.target)!;
     const right = source.x + source.width / 2 <= target.x + target.width / 2;
     const sources: NodeSide[] = edge.sourceSide ? [edge.sourceSide] : right ? ["right", "left", "bottom", "top"] : ["left", "right", "bottom", "top"];
     const targets: NodeSide[] = edge.targetSide ? [edge.targetSide] : right ? ["left", "right", "top", "bottom"] : ["right", "left", "top", "bottom"];
-    return sources.flatMap((a) => targets.map((b) => ({ source: a, target: b, penalty: Number(!edge.sourceSide && vertical(a)) + Number(!edge.targetSide && vertical(b)) }))).sort((a, b) => a.penalty - b.penalty);
+    const pairs = sources.flatMap((a) => targets.map((b) => ({ source: a, target: b })));
+    // Vertically stacked nodes: face each other or use the same side (a C-route); mixed sides wrap around a node.
+    const stacked = source.id !== target.id && source.x < target.x + target.width && target.x < source.x + source.width;
+    const facing = (a: NodeSide, b: NodeSide) => a === b || (a === "bottom" && b === "top" && source.y < target.y) || (a === "top" && b === "bottom" && source.y > target.y);
+    const kept = stacked ? pairs.filter((pair) => facing(pair.source, pair.target)) : pairs;
+    return kept.length ? kept : pairs;
 }
 
 export function singleEdgeTerminals(scene: Scene, edge: AstEdge, sourceSide: NodeSide, targetSide: NodeSide): [Endpoint, Endpoint] | undefined {

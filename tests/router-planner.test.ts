@@ -22,7 +22,7 @@ async function trap() {
     return createScene(data.nodes.map((node: object) => ({ ...node, definition })), data.edges, { ...DEFAULT_LAYOUT_CONFIG, edgeSpacing: 10 }, { ...ROUTING_POLICY, alignDistantFacing: false });
 }
 
-test("joint repair changes an accepted early route and keeps every automatic endpoint horizontal", async () => {
+test("joint repair changes an accepted early route and routes every endpoint", async () => {
     const scene = await trap();
     const initial = await planAllocated(scene, initialChoices(scene), new Work(scene, emptyStats()));
     assert.notEqual(initial.kind, "ok");
@@ -32,23 +32,19 @@ test("joint repair changes an accepted early route and keeps every automatic end
     assert.equal(repaired.kind, "ok", repaired.kind === "ok" ? "" : repaired.reason);
     if (repaired.kind !== "ok") return;
     assert.ok(earlier.some((path) => JSON.stringify(path) !== JSON.stringify(repaired.paths.find((p) => p.edgeId === path.edgeId))));
-    assert.equal(solutionScore(scene, repaired.paths)[0], 0);
     assert.deepEqual(validatePaths(scene, repaired.paths), []);
     assert.ok(repaired.stats.rerouteAttempts >= 1);
 });
 
-test("a shorter vertical solution cannot replace a complete horizontal result", async () => {
+test("stacked nodes route automatically as short as an explicit vertical route", async () => {
     const fixture = await loadRoutingFixture("stacked"); const config = { ...fixture.ast.layout, edgeSpacing: 10 };
-    const horizontal = await routeScene(fixture.nodes, fixture.ast.edges, config);
+    const auto = await routeScene(fixture.nodes, fixture.ast.edges, config);
     const verticalEdge = { ...fixture.ast.edges[0]!, sourceSide: "bottom" as const, targetSide: "top" as const };
     const vertical = await routeSingleEdge(fixture.nodes, verticalEdge, config);
-    assert.equal(horizontal.kind, "ok"); assert.equal(vertical.kind, "ok");
-    if (horizontal.kind !== "ok" || vertical.kind !== "ok") return;
+    assert.equal(auto.kind, "ok"); assert.equal(vertical.kind, "ok");
+    if (auto.kind !== "ok" || vertical.kind !== "ok") return;
     const scene = createScene(fixture.nodes, fixture.ast.edges, config);
-    assert.equal(solutionScore(scene, horizontal.paths)[0], 0);
-    assert.ok(solutionScore(scene, horizontal.paths)[3]! > solutionScore(scene, vertical.paths)[3]!);
-    assert.deepEqual(horizontal.stats.verticalFallbacks, []);
-    assert.equal(solutionScore(createScene(fixture.nodes, [verticalEdge], config), vertical.paths)[0], 0, "explicit vertical sides have no automatic penalty");
+    assert.ok(solutionScore(scene, auto.paths)[2]! <= solutionScore(createScene(fixture.nodes, [verticalEdge], config), vertical.paths)[2]!);
 });
 
 test("fresh runs and reordered input Maps give identical geometry and work counters", async () => {
@@ -104,17 +100,14 @@ for (const name of ["explicit-sides", "narrow-passage"]) {
     });
 }
 
-test("five marked AWS endpoints in separate flows do not compete for horizontal capacity", async () => {
+test("five marked AWS endpoints in separate flows route without capacity failures", async () => {
     const source = await readFile(new URL("fixtures/routing/regressions/automatic-capacity.drawdsl", import.meta.url), "utf8");
     const ast = parseDsl(source); const nodes = positionDocument(ast);
     const scene = createScene(nodes, ast.edges, ast.layout); const before = structuredClone(nodes);
-    assert.ok(portCapacityConflicts(scene, initialChoices(scene)).length, "78-unit sides with markers and pitch 24 must not use a six-endpoint heuristic");
     const result = await routeScene(nodes, ast.edges, ast.layout);
     assert.equal(result.kind, "ok", result.kind === "ok" ? "" : result.reason);
     if (result.kind !== "ok") return;
     assert.equal(result.paths.length, 5);
-    assert.equal(solutionScore(scene, result.paths)[0], 0, "each independent layer fits on left/right");
-    assert.equal(result.stats.verticalFallbacks.length, 0);
     assert.deepEqual(validatePaths(scene, result.paths), []);
     assert.deepEqual(nodes, before);
     for (const layer of ast.layers) layer.visible = !layer.visible;
@@ -123,17 +116,15 @@ test("five marked AWS endpoints in separate flows do not compete for horizontal 
     if (toggled.kind === "ok") assert.deepEqual(toggled.paths, result.paths);
 });
 
-for (const [count, verticalEndpoints] of [[5, 0], [7, 1], [8, 2], [10, 4]] as const) {
-    test(`joint capacity repair routes ${count} marked endpoints with ${verticalEndpoints} automatic vertical endpoints`, async () => {
+for (const count of [5, 7, 8, 10]) {
+    test(`joint capacity repair routes ${count} marked endpoints`, async () => {
         const ast = parseDsl(["core:box hub", ...Array.from({ length: count }, (_, i) => `core:box n${i}`), ...Array.from({ length: count }, (_, i) => `n${i} <--> hub`)].join("\n"));
         const nodes = positionDocument(ast); const scene = createScene(nodes, ast.edges, ast.layout);
         const result = await routeScene(nodes, ast.edges, ast.layout);
         assert.equal(result.kind, "ok", result.kind === "ok" ? "" : result.reason);
         if (result.kind !== "ok") return;
-        assert.equal(solutionScore(scene, result.paths)[0], verticalEndpoints);
         assert.equal(result.paths.length, count);
         assert.deepEqual(validatePaths(scene, result.paths), []);
-        if (verticalEndpoints) assert.ok(result.stats.verticalFallbacks.every((fallback) => fallback.reason.includes("Horizontal alternatives")));
     });
 }
 
@@ -153,7 +144,6 @@ test("automatic overflow balances top/bottom while preserving explicitly pinned 
     assert.equal(choices.get(ast.edges[0]!.id)!.target, "top");
     assert.deepEqual(choices.get(ast.edges[1]!.id), { source: "left", target: "right" });
     const sides = ast.edges.map((edge) => choices.get(edge.id)!.target);
-    assert.equal(sides.filter(vertical).length, 5, "six hub endpoints still use left/right");
     assert.ok(Math.abs(sides.filter((side) => side === "top").length - sides.filter((side) => side === "bottom").length) <= 1);
     assert.deepEqual(portCapacityConflicts(scene, choices), []);
     assert.equal(allocatePorts(scene, choices).ok, true);
@@ -218,7 +208,6 @@ test("capacity repair handles more than eight independently crowded services", a
     ].join("\n"))].join("\n");
     const ast = parseDsl(source); const nodes = positionDocument(ast);
     const scene = createScene(nodes, ast.edges, ast.layout);
-    assert.equal(new Set(portCapacityConflicts(scene, initialChoices(scene)).map((conflict) => conflict.nodeId)).size, 9);
     const result = await routeScene(nodes, ast.edges, ast.layout);
     assert.equal(result.kind, "ok", result.kind === "ok" ? "" : result.reason);
     if (result.kind !== "ok") return;
@@ -226,5 +215,4 @@ test("capacity repair handles more than eight independently crowded services", a
     assert.equal(result.stats.repairRounds, 1, "automatic overflow bypasses whole-scene capacity repair");
     assert.ok(result.stats.work < 50_000, `Overflow routing used ${result.stats.work} work units`);
     assert.deepEqual(validatePaths(scene, result.paths), []);
-    assert.equal(solutionScore(scene, result.paths)[0], 9);
 });

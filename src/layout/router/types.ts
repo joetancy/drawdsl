@@ -18,6 +18,10 @@ export type Policy = {
     maxPortRepairPasses: number;
     maxCandidatesPerRound: number;
     maxRefinementPasses: number;
+    /** Failed-edge-first reroute passes tried after the first candidate fails. */
+    maxRipUpPasses: number;
+    /** Work cap for one rip-up pass; a pass hitting it counts as failing at the edge being routed. */
+    maxRipUpPassWork: number;
     maxRefinementWork: number;
     /** Align facing ports across longer unobstructed gaps so edges run straight. */
     alignDistantFacing: boolean;
@@ -29,7 +33,7 @@ export type Policy = {
 export const ROUTING_POLICY: Readonly<Policy> = Object.freeze({
     minVisibleGap: 8, obstacleClearance: 12, borderClearance: 12, cornerClearance: 8,
     terminalRun: 40, coordinateStep: 0.01, attachmentStep: 0.0001, epsilon: 0.000001,
-    maxRepairRounds: 4, maxPortRepairPasses: 8, maxCandidatesPerRound: 12, maxRefinementPasses: 2, maxRefinementWork: 512, alignDistantFacing: true,
+    maxRepairRounds: 4, maxPortRepairPasses: 8, maxCandidatesPerRound: 12, maxRefinementPasses: 2, maxRipUpPasses: 40, maxRipUpPassWork: 250_000, maxRefinementWork: 512, alignDistantFacing: true,
     maxSearchExpansions: 50_000, maxOuterTracks: 128, maxTotalWork: 2_000_000, batchSize: 1024,
 });
 export type DiagnosticCategory = "missing" | "duplicate" | "non-finite" | "zero-length" | "diagonal" | "attachment" | "terminal-direction" | "terminal-run" | "capacity" | "obstacle" | "border" | "shared-span" | "pitch" | "self-intersection" | "touch" | "crossing" | "marker";

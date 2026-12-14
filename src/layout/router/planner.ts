@@ -3,6 +3,7 @@ import { allocatePorts, portCapacityConflicts, singleEdgeTerminals, escape, pack
 import { LaneReservations } from "./lanes.js";
 import { routeTerminals } from "./single.js";
 import type { Work } from "./search.js";
+import type { NodeSide } from "../../model.js";
 import type { Outcome, Scene } from "./types.js";
 import { hitsRect, inflate, segments } from "./geometry.js";
 import { edgeMetrics } from "../../render/edge-metrics.js";
@@ -12,10 +13,16 @@ import { straighten } from "./straighten.js";
 export function initialChoices(scene: Scene, allowOverflow = false): Map<string, SideChoice> {
     const choices = new Map<string, SideChoice>(scene.edges.map((edge) => {
         const a = scene.byId.get(edge.source)!; const b = scene.byId.get(edge.target)!;
-        const stacked = Math.abs(a.x - b.x) < Math.abs(a.y - b.y) || a.id === b.id;
+        // B is "right of" A only when their horizontal ranges are disjoint; then A exits right and B is entered from the left.
+        const overlap = a.x < b.x + b.width && b.x < a.x + a.width;
+        const stacked = overlap || a.id === b.id;
         const right = a.x <= b.x;
-        const rowWrap = a.parentId === b.parentId && a.parentId !== undefined && b.x < a.x && b.y > a.y;
-        return [edge.id, { source: edge.sourceSide ?? (rowWrap ? "right" : right ? "right" : "left"), target: edge.targetSide ?? (rowWrap ? "left" : stacked ? right ? "right" : "left" : right ? "left" : "right") }];
+        const rowWrap = a.parentId === b.parentId && a.parentId !== undefined && b.x < a.x && !overlap && b.y >= a.y + a.height; // next grid row only, not a few pixels of icon/label offset
+        const below = a.y <= b.y;
+        // Face vertically only when the gap between the two nodes is clear; otherwise keep the robust side route.
+        const gapRect = { x: Math.max(a.x, b.x), y: Math.min(a.y, b.y) + (a.y <= b.y ? a.height : b.height), width: Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x), height: Math.abs(b.y - a.y) - (a.y <= b.y ? a.height : b.height) };
+        const faceVertical = stacked && !rowWrap && a.id !== b.id && gapRect.width > 0 && gapRect.height > 0 && !scene.queryObstacles(edge, inflate(gapRect, scene.policy.obstacleClearance)).some((node) => node.id !== a.id && node.id !== b.id);
+        return [edge.id, { source: edge.sourceSide ?? (rowWrap ? "right" : faceVertical ? below ? "bottom" : "top" : right ? "right" : "left"), target: edge.targetSide ?? (rowWrap ? "left" : faceVertical ? below ? "top" : "bottom" : stacked ? right ? "right" : "left" : right ? "left" : "right") }];
     }));
     const filled = new Map<string, number[]>();
     for (const fixed of [true, false]) for (const edge of scene.edges) for (const source of [true, false]) {
@@ -26,11 +33,13 @@ export function initialChoices(scene: Scene, allowOverflow = false): Map<string,
         const choice = choices.get(edge.id)!; let side = source ? choice.source : choice.target;
         let key = `${id}:${side}`;
         if (!fixed && !packSide(scene, sideLength(node, side), [...(filled.get(key) ?? []), footprint])) {
-            const opposite = side === "right" ? "left" : "right";
+            const opposite = ({ right: "left", left: "right", top: "bottom", bottom: "top" } as const)[side];
             const remote = scene.byId.get(source ? edge.target : edge.source)!;
-            const verticalSides: ("top" | "bottom")[] = remote.y + remote.height / 2 < node.y + node.height / 2 ? ["top", "bottom"] : ["bottom", "top"];
-            const overflow = allowOverflow ? [...verticalSides].sort((a, b) => (filled.get(`${id}:${a}`)?.length ?? 0) - (filled.get(`${id}:${b}`)?.length ?? 0)) : [];
-            for (const candidate of [opposite, ...overflow] as const) {
+            // Adjacent sides first, nearest the remote node; the opposite side would wrap the edge around the icon.
+            const toward = vertical(side) ? remote.x + remote.width / 2 < node.x + node.width / 2 : remote.y + remote.height / 2 < node.y + node.height / 2;
+            const adjacent: NodeSide[] = vertical(side) ? toward ? ["left", "right"] : ["right", "left"] : toward ? ["top", "bottom"] : ["bottom", "top"];
+            const overflow = adjacent.sort((a, b) => (filled.get(`${id}:${a}`)?.length ?? 0) - (filled.get(`${id}:${b}`)?.length ?? 0));
+            for (const candidate of [...overflow, opposite] as const) {
                 const alternative = `${id}:${candidate}`;
                 if (!packSide(scene, sideLength(node, candidate), [...(filled.get(alternative) ?? []), footprint])) continue;
                 side = candidate; key = alternative;
@@ -92,11 +101,10 @@ export async function planScene(scene: Scene, work: Work): Promise<Outcome> {
     const { better, constrainedOrder, solutionScore } = await import("./refine.js");
     const { WorkStopped } = await import("./search.js");
     const initial: Candidate = { choices: initialChoices(scene), order: constrainedOrder(scene), reverse: false, slotVariant: 0, rank: 0 };
+    // Cheap-first: search the geometric default sides before side swaps, so crowded layers don't spend the shared budget on exotic assignments.
+    const base = new Map(initial.choices);
+    const deviation = (candidate: Candidate) => scene.edges.reduce((sum, edge) => { const a = candidate.choices.get(edge.id)!; const b = base.get(edge.id)!; return sum + Number(a.source !== b.source) + Number(a.target !== b.target); }, 0);
     const key = (candidate: Candidate) => JSON.stringify([scene.edges.map((edge) => [edge.id, candidate.choices.get(edge.id)]), candidate.order.map((edge) => edge.id), candidate.reverse, candidate.slotVariant]);
-    const penalty = (candidate: Candidate) => scene.edges.reduce((total, edge) => {
-        const choice = candidate.choices.get(edge.id)!;
-        return total + Number(!edge.sourceSide && vertical(choice.source)) + Number(!edge.targetSide && vertical(choice.target));
-    }, 0);
     const capacityCache = new WeakMap<Candidate, ReturnType<typeof portCapacityConflicts>>();
     const capacity = (candidate: Candidate) => {
         let conflicts = capacityCache.get(candidate);
@@ -126,8 +134,7 @@ export async function planScene(scene: Scene, work: Work): Promise<Outcome> {
     let beam = [initial]; let attempts = 0;
     let best: Extract<Outcome, { kind: "ok" }> | undefined;
     let bestCandidate: Candidate | undefined;
-    let usedCapacityOverflow = false;
-    let last: Outcome = { kind: "search-exhausted", reason: "No complete result in bounded joint search", stats: work.stats };
+        let last: Outcome = { kind: "search-exhausted", reason: "No complete result in bounded joint search", stats: work.stats };
     const neighbors = (candidate: Candidate, failedId?: string, blockers: readonly string[] = []): Candidate[] => {
         const failed = scene.edgeById.get(failedId ?? "");
         const affected = [...scene.edges].sort((a, b) => Number(b.id === failedId) - Number(a.id === failedId) || Number(blockers.includes(b.id)) - Number(blockers.includes(a.id)) || Number(!!failed && [b.source, b.target].some((id) => id === failed.source || id === failed.target)) - Number(!!failed && [a.source, a.target].some((id) => id === failed.source || id === failed.target)) || a.declarationOrder - b.declarationOrder || a.id.localeCompare(b.id)).slice(0, 8);
@@ -147,7 +154,7 @@ export async function planScene(scene: Scene, work: Work): Promise<Outcome> {
     // pressure is retained; side selectors remain fixed and effort is counted.
     const repairCapacity = async (seeds: readonly Candidate[]): Promise<Candidate[]> => {
         let frontier = [...seeds]; const complete: Candidate[] = []; const seen = new Set(frontier.map(key));
-        const compare = (a: Candidate, b: Candidate) => penalty(a) - penalty(b) || demand(a) - demand(b) || key(a).localeCompare(key(b));
+        const compare = (a: Candidate, b: Candidate) => demand(a) - demand(b) || key(a).localeCompare(key(b));
         // Each step moves one endpoint; unrelated crowded nodes must not share an eight-move ceiling.
         const crowdedNodes = new Set(seeds.flatMap((candidate) => capacity(candidate).map((conflict) => conflict.nodeId))).size;
         for (let pass = 0; pass < scene.policy.maxPortRepairPasses * crowdedNodes && frontier.length; pass++) {
@@ -175,6 +182,30 @@ export async function planScene(scene: Scene, work: Work): Promise<Outcome> {
             frontier = next;
         }
         return complete.sort(compare).slice(0, scene.policy.maxCandidatesPerRound);
+    };
+    // Rip-up and reroute: a greedy pass fails on the edge boxed in by earlier routes. Route that edge first
+    // next time; if it fails even first, its side pair is infeasible, so rotate to the next pair.
+    let ripped = false;
+    const ripUp = async (seed: Candidate, first: Outcome): Promise<{ outcome: Extract<Outcome, { kind: "ok" }>; candidate: Candidate } | undefined> => {
+        let order = [...seed.order]; const choices = new Map(seed.choices); const tried = new Map<string, number>(); let outcome = first;
+        for (let pass = 0; pass < scene.policy.maxRipUpPasses && work.stats.work < scene.policy.maxTotalWork / 2; pass++) {
+            if (outcome.kind !== "search-exhausted") return undefined;
+            const failed = scene.edgeById.get(outcome.edgeId ?? "");
+            if (!failed) return undefined;
+            if (order[0]!.id === failed.id) {
+                const sides = sideCandidates(scene, failed); const n = tried.get(failed.id) ?? 0;
+                if (n >= sides.length) return undefined;
+                tried.set(failed.id, n + 1); choices.set(failed.id, { source: sides[n]!.source, target: sides[n]!.target });
+            } else order = [failed, ...order.filter((edge) => edge.id !== failed.id)];
+            work.stats.rerouteAttempts++;
+            work.phaseLimit = work.stats.work + scene.policy.maxRipUpPassWork;
+            try { outcome = await planAllocated(scene, choices, work, order, seed.reverse, seed.slotVariant, true); } catch (error) {
+                if (!(error instanceof WorkStopped) || error.kind !== "budget-exceeded" || !error.edgeId || work.stats.work > scene.policy.maxTotalWork) throw error;
+                outcome = { kind: "search-exhausted", edgeId: error.edgeId, reason: error.message, stats: work.stats };
+            } finally { work.phaseLimit = undefined; }
+            if (outcome.kind === "ok") return { outcome, candidate: { choices, order, reverse: seed.reverse, slotVariant: seed.slotVariant, rank: 0 } };
+        }
+        return undefined;
     };
     try {
         // Resolve local terminal-access congestion across both horizontal sides
@@ -214,14 +245,14 @@ export async function planScene(scene: Scene, work: Work): Promise<Outcome> {
             if (!capacity(overflow).length) {
                 attempts++; work.stats.rerouteAttempts++; work.stats.repairRounds = 1;
                 const outcome = await planAllocated(scene, overflow.choices, work, overflow.order, overflow.reverse, overflow.slotVariant, true);
-                if (outcome.kind === "ok") { best = outcome; bestCandidate = overflow; usedCapacityOverflow = true; }
+                if (outcome.kind === "ok") { best = outcome; bestCandidate = overflow; }
             }
         }
         for (let round = 0; !best && round < scene.policy.maxRepairRounds; round++) {
             work.stats.repairRounds = round + 1;
             const next: Candidate[] = [];
-            beam.sort((a, b) => penalty(a) - penalty(b) || pressure(a) - pressure(b) || demand(a) - demand(b) || a.rank - b.rank || key(a).localeCompare(key(b)));
-            const selected = beam.filter((candidate) => !visited.has(key(candidate)) && (round === scene.policy.maxRepairRounds - 1 || penalty(candidate) === 0)).slice(0, scene.policy.maxCandidatesPerRound);
+            beam.sort((a, b) => deviation(a) - deviation(b) || pressure(a) - pressure(b) || demand(a) - demand(b) || a.rank - b.rank || key(a).localeCompare(key(b)));
+            const selected = beam.filter((candidate) => !visited.has(key(candidate))).slice(0, scene.policy.maxCandidatesPerRound);
             for (const candidate of selected) {
                 await work.checkpoint();
                 visited.add(key(candidate)); attempts++; work.stats.rerouteAttempts++;
@@ -232,15 +263,20 @@ export async function planScene(scene: Scene, work: Work): Promise<Outcome> {
                 }
                 last = outcome;
                 if (outcome.kind === "blocked") return outcome;
+                if (!ripped && outcome.kind === "search-exhausted") {
+                    ripped = true;
+                    const repaired = await ripUp(candidate, outcome);
+                    if (repaired) { best = repaired.outcome; bestCandidate = repaired.candidate; break; }
+                }
                 next.push(...neighbors(candidate, outcome.edgeId, outcome.conflictingEdges));
             }
             if (best) break;
             // Keep vertical candidates until the final repair round, after bounded horizontal exploration.
             beam = [...next, ...beam.filter((candidate) => !visited.has(key(candidate)))];
             if (round === scene.policy.maxRepairRounds - 2 && beam.length) {
-                const horizontal = beam.filter((candidate) => penalty(candidate) === 0).sort((a, b) => demand(a) - demand(b) || a.rank - b.rank || key(a).localeCompare(key(b))).slice(0, Math.max(1, scene.policy.maxCandidatesPerRound >> 1));
+                const horizontal = beam.filter((candidate) => true).sort((a, b) => demand(a) - demand(b) || a.rank - b.rank || key(a).localeCompare(key(b))).slice(0, Math.max(1, scene.policy.maxCandidatesPerRound >> 1));
                 const joint = await repairCapacity(horizontal.filter((candidate) => capacity(candidate).length));
-                const fallback = [...joint, ...beam.filter((candidate) => penalty(candidate) > 0)].filter((candidate) => capacity(candidate).length === 0).sort((a, b) => penalty(a) - penalty(b) || pressure(a) - pressure(b) || a.rank - b.rank || key(a).localeCompare(key(b))).slice(0, scene.policy.maxCandidatesPerRound - horizontal.length);
+                const fallback = [...joint, ...beam].filter((candidate) => capacity(candidate).length === 0).sort((a, b) => deviation(a) - deviation(b) || pressure(a) - pressure(b) || a.rank - b.rank || key(a).localeCompare(key(b))).slice(0, scene.policy.maxCandidatesPerRound - horizontal.length);
                 beam = [...horizontal, ...fallback];
             }
         }
@@ -265,10 +301,6 @@ export async function planScene(scene: Scene, work: Work): Promise<Outcome> {
         }
     }
     if (best) {
-        work.stats.verticalFallbacks = best.paths.flatMap((path) => {
-            const edge = scene.edgeById.get(path.edgeId)!;
-            return (!edge.sourceSide && vertical(path.sourceSide)) || (!edge.targetSide && vertical(path.targetSide)) ? [{ edgeId: edge.id, reason: usedCapacityOverflow ? "Horizontal alternatives checked by capacity allocator; overflow automatically spread across top/bottom" : `Horizontal alternatives searched within ${Math.min(3, scene.policy.maxRepairRounds)} repair rounds; ${attempts} complete-set alternatives considered` }] : [];
-        });
         return { ...best, stats: work.stats };
     }
     return last;
